@@ -349,7 +349,7 @@ for _,r in ipairs(rows) do
  r:SetScript("OnReceiveDrag",fromCursor)
  r:SetScript("OnClick",function(self) if GetCursorInfo()=="item" then fromCursor(self) else dismiss() end end)
 end
-button(F,L("Clear all"),409,528,78,function() db.links={} refresh() end)
+button(F,L("Clear all"),409,528,78,function() db.links={} db.partners={} refresh() end)
 held=button(F,L("+ Add item"),16,528,137,function(self) fromCursor(self,true) end)
 held:SetScript("OnReceiveDrag",function(self) fromCursor(self,false) end)
 local weightsUI=A.makeWeights(F,text,button,fill,function() refresh() end)
@@ -461,7 +461,7 @@ local function showDatabase()
   button(database,L("Previous"),18,343,143,function() renderDatabase(-1) end)
   button(database,tr("My profile","Mi perfil"),174,343,143,function() renderDatabase() end)
   button(database,tr("Next","Siguiente"),330,343,143,function() renderDatabase(1) end)
-  text(database,"GameFontNormal",18,390,452):SetText(tr("Research paper and data","Estudio y datos"))
+
   if A.publicURL then
    local url=CreateFrame("EditBox",nil,database)
    url:SetSize(448,25)
@@ -469,10 +469,22 @@ local function showDatabase()
    url:SetFontObject(GameFontHighlight)
    url:SetAutoFocus(false)
    fill(url,"BACKGROUND",.2,.15,.09,1)
-   url:SetText(A.publicURL)
+   local address=A.publicURL
+   url:SetText(address)
+   local function target(label,x,value)
+    button(database,label,x,382,143,function()
+     address=value
+     url:SetText(value)
+     url:SetFocus()
+     url:HighlightText()
+    end)
+   end
+   target(tr("Research","Estudio"),18,A.publicURL)
+   target(tr("Source code","Código"),174,A.sourceURL)
+   target(tr("Report issue","Informar error"),330,A.issueURL)
    url:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
    url:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
-   url:SetScript("OnEditFocusLost",function(self) self:SetText(A.publicURL) end)
+   url:SetScript("OnEditFocusLost",function(self) self:SetText(address) end)
    text(database,"GameFontHighlightSmall",18,450,452):SetText(tr("Select the address, copy it and open it in your browser.","Selecciona la dirección, cópiala y ábrela en tu navegador."))
   else
    text(database,"GameFontHighlight",18,416,452):SetText(tr("Offline edition. Public link pending publication.","Edición local. Enlace público pendiente de publicación."))
@@ -507,16 +519,17 @@ buildPages=function()
   tr("On Compare, select Edit weights. Apply saves changes for this character and specialization. Defaults followed by Apply restores the preset. Active level bands can override general weights.","En Comparar, edita los pesos. Aplicar guarda cambios para este personaje y especialización. Predeterminados y Aplicar restauran el perfil. Los tramos de nivel tienen prioridad sobre los pesos generales.")
  })
  section(2,tr("Auction House","Subastas"),{
+  heading(tr("Add auction items to Compare","Añadir ofertas a Comparar")),
+  tr("1. Type /macro. Create a macro with this single line:","1. Escribe /macro. Crea una macro con esta línea:"),
+  heading("/alc add"),
+  tr("2. Drag it to an action bar and bind a key. Expand an auction, hover the exact item until its tooltip appears, then press the key. Compare opens automatically.","2. Ponla en una barra y asigna una tecla. Despliega la oferta, espera a ver la descripción del objeto y pulsa la tecla. Comparar se abre solo."),
+  tr("3. With Compare open, you can also tap Alt over an item. Neither method buys anything.","3. Con Comparar abierto también puedes pulsar Alt sobre el objeto. Ningún método compra nada."),"",
+  heading(tr("Compare both hands","Comparar ambas manos")),
+  tr("Add a one-handed weapon and its off-hand in either order. They share the most recent compatible row. Add a staff to another row. Each X removes one item.","Añade un arma de una mano y su complemento en cualquier orden. Se unen en la última fila compatible. Añade un bastón en otra fila. Cada X quita un objeto."),"",
   heading(tr("DaylightUI Buy and standard Browse","Comprar en DaylightUI y búsqueda clásica")),
-  tr("Select your profile in Compare, then search for equipment. Arcane Ledger adds sortable columns to the existing auction list.","Elige un perfil en Comparar y busca equipo. Arcane Ledger añade columnas ordenables a la lista de subastas."),"",
-  heading(tr("Score","Puntos")),
-  tr("The item's weighted points. Level and locked warnings refer to your current character, even with another profile.","Puntos según los pesos. Los avisos de nivel y bloqueo se refieren al personaje actual, incluso con otro perfil."),"",
-  heading(tr("Upgrade","Mejora")),
-  tr("Listing score minus equipped score. Green is a gain, red a loss. An empty slot counts as zero. Weapon changes count both hands.","Puntos del objeto menos los del equipo actual. Verde indica ganancia y rojo pérdida. Una ranura vacía vale cero. Las armas cuentan ambas manos."),"",
-  heading(tr("Up/Gold","Mej/Oro")),
-  tr("Upgrade divided by price in gold. +9 for 2 gold gives +4.50 per gold. A dash means data is missing. Check the exact item and buyout before buying.","Mejora dividida por el precio en oro. +9 por 2 de oro da +4,50 por oro. Una raya indica datos insuficientes. Verifica el objeto y el precio antes de comprar."),"",
-  heading(tr("Sorting and bags","Orden y bolsas")),
-  tr("Click a heading for highest first, then again to reverse. Only loaded groups are sorted. DaylightUI shows Slots for bags. Use /alc ah to check integration.","Pulsa un encabezado para ordenar de mayor a menor y otra vez para invertir. Solo se ordenan grupos cargados. DaylightUI muestra Casillas para bolsas. Usa /alc ah para consultar la integración.")
+  tr("Score is for one item. Upgrade is the change against equipped gear from that purchase. A dash means unavailable. Level and restrictions use your character.","Puntos mide un objeto. Mejora indica el cambio frente al equipo actual con esa compra. Una raya indica datos no disponibles. Se aplica tu nivel y restricciones."),
+  tr("Up/Gold divides Upgrade by price in gold. +9 for 2g gives +4.50. Confirm the exact item and buyout.","Mej/Oro divide Mejora por el precio en oro. +9 por 2 de oro da +4,50. Verifica el objeto y el precio."),
+  tr("Click a heading twice to reverse sorting of loaded groups. DaylightUI shows Slots for bags. /alc ah checks integration.","Pulsa dos veces para invertir el orden de grupos cargados. DaylightUI muestra Casillas en bolsas. /alc ah comprueba la integración.")
  })
  local commands={heading(tr("Commands   /   Aliases: /algear, /arcaneledger","Comandos   /   Alias: /algear, /arcaneledger")),""}
  local function cmd(s,en,es)
@@ -524,6 +537,7 @@ buildPages=function()
  end
  cmd("","Toggle window","Mostrar u ocultar")
  cmd("show","Open Compare","Abrir Comparar")
+ cmd("add","Macro: add hovered gear, including auctions","Macro: añadir equipo bajo el cursor, incluso en subastas")
  cmd("db","Browse base weights","Consultar pesos base")
  cmd("help","Open Guide","Abrir la guía")
  cmd("[item link]","Add linked gear","Añadir equipo enlazado")
@@ -552,6 +566,84 @@ local toggle=button(F,"",302,528,104,function(self)
  self.caption:SetText(A.toggleText(db))
 end)
 A.syncToggle=function(state) toggle.caption:SetText(A.toggleText(state)) end
+-- Keep one primary link per row. Off-hands stay attached across removals and reloads.
+local function joinHands(link,last)
+ if last<1 or not A.previewPair then return end
+ local item=readItem(link)
+ if not item then return end
+ local slots=A.gearSlots[item.slot]
+ if not slots or (slots[1]~=16 and slots[1]~=17) or item.slot=="INVTYPE_2HWEAPON" then return end
+ for i=last,1,-1 do
+  local other=db.links[i]
+  if other~=link and not db.partners[other] then
+   local candidate=readItem(other)
+   local total,waiting=A.previewPair(candidate,item)
+   if total or waiting then
+    if A.gearSlots[candidate.slot][1]==17 or item.slot=="INVTYPE_WEAPONMAINHAND" then
+     db.links[i]=link
+     db.partners[link]=other
+    else
+     db.partners[other]=link
+    end
+    return true
+   end
+  end
+ end
+end
+local function combineSaved()
+ -- Older versions saved separate rows. Retry unresolved links when item data arrives.
+ local i=2
+ while i<=#db.links do
+  local link=db.links[i]
+  if not db.partners[link] and joinHands(link,i-1) then table.remove(db.links,i)
+  else i=i+1 end
+ end
+end
+local function pairView(row,index)
+ local frame=CreateFrame("Frame",nil,row)
+ frame:SetAllPoints(row)
+ local halves={}
+ for h=1,2 do
+  local hand=h
+  local y=3+(h-1)*27
+  local part=CreateFrame("Button",nil,frame)
+  halves[h]=part
+  part:SetSize(323,26)
+  part:SetPoint("TOPLEFT",17,-y)
+  part.image=part:CreateTexture(nil,"ARTWORK")
+  part.image:SetSize(24,24)
+  part.image:SetPoint("LEFT",0,0)
+  part.nameLabel=text(part,"GameFontHighlightSmall",30,6,230)
+  part.value=text(part,"GameFontNormalSmall",263,6,58)
+  part.value:SetJustifyH("RIGHT")
+  part:SetScript("OnEnter",function(self)
+   GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+   GameTooltip:SetHyperlink(self.itemLink)
+   GameTooltip:Show()
+  end)
+  part:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  button(frame,"X",433,y,31,function()
+   GameTooltip:Hide()
+   local main=db.links[index]
+   if hand==1 then db.links[index]=db.partners[main] end
+   db.partners[main]=nil
+   refresh()
+  end)
+ end
+ frame.paint=function(a,b,weights)
+  for h,part in ipairs(halves) do
+   local item=b
+   if h==1 then item=a end
+   part.itemLink=h==1 and row.link or db.partners[row.link]
+   part.image:SetTexture(item and item.icon or 134400)
+   part.nameLabel:SetText(item and item.name or L("Loading item"))
+   part.nameLabel:SetTextColor(qualityRGB(item and item.quality))
+   part.value:SetText(item and next(item.stats) and string.format("%.2f",A.points(item,weights)) or "—")
+  end
+  frame:Show()
+ end
+ return frame
+end
 local retry=0
 local pending=false
 refresh=function()
@@ -573,6 +665,7 @@ refresh=function()
  notice:SetText(L("Hover gear and tap Alt, drop it here, or click + Add item to browse."))
  local level=A.playerLevel()
  local hasHands=false
+ combineSaved()
  local blocked=0
  local high,count,winners,missing,loading,firstSlot,mixed=0,0,{},false,false,nil,false
  for i,r in ipairs(rows) do
@@ -582,12 +675,36 @@ refresh=function()
   r.handAction=false
   r.bar:Hide()
   r.bg:SetColorTexture(.079,.066,.054,i%2==0 and .75 or 1)
-  r.remove:SetShown(link~=nil)
+  local partner=link and db.partners[link]
+  if rawget(r,"pairFrame") then r.pairFrame:Hide() end
+  r.icon:SetShown(not partner)
+  r.edge:SetShown(not partner)
+  r.title:SetShown(not partner)
+  r.detail:SetShown(not partner)
+  r.remove:SetShown(link~=nil and not partner)
   r.score:SetTextColor(1,.82,0)
   r.rank:SetText("")
   r.points=nil
   local item=link and readItem(link)
-  if not item then
+  if partner then
+   local off=readItem(partner)
+   if not rawget(r,"pairFrame") then r.pairFrame=pairView(r,i) end
+   r.pairFrame.paint(item,off,weights)
+   local total,wait,before,change=A.previewPair(item,off)
+   hasHands=true
+   firstSlot=firstSlot or "HANDS"
+   if firstSlot~="HANDS" then mixed=true end
+   r.handAction=tr("Combined score","Puntos combinados")
+   r.score:SetText(total and string.format("%.2f",total) or "—")
+   r.rank:SetText(total and A.upgradeLabel(change) or tr("Check","Revisar"))
+   if wait or not item or not off then loading=true
+   elseif total then
+    r.points=total
+    count=count+1
+    if total>high then high=total winners={} end
+    if total==high then winners[#winners+1]=i end
+   else missing=true end
+  elseif not item then
    r.icon:SetTexture([[Interface\PaperDoll\UI-Backpack-EmptySlot]])
    r.icon:SetVertexColor(.72,.72,.72)
    r.edge:SetVertexColor(.8,.75,.63)
@@ -609,6 +726,8 @@ refresh=function()
     r.title:SetTextColor(red,green,blue)
     r.edge:SetVertexColor(red,green,blue)
     local slot=item.slot=="INVTYPE_ROBE" and "INVTYPE_CHEST" or item.slot
+    local targets=A.gearSlots[slot]
+    if targets and (targets[1]==16 or targets[1]==17) then slot="HANDS" end
     firstSlot=firstSlot or slot
     if slot~=firstSlot then mixed=true end
     if not next(item.stats) then
@@ -627,9 +746,10 @@ refresh=function()
      local delta,waiting,action,_,after=A.upgrade(item,score)
      if waiting then loading=true end
      if not after then locked=true end
+     if after then r.score:SetText(string.format("%.2f",after)) end
      r.points=after
      score=after or 0
-     r.rank:SetText(A.upgradeLabel(delta))
+     r.rank:SetText(action=="needMain" and tr("Need 1H","Falta arma") or A.upgradeLabel(delta))
      hasHands=true
      r.handAction=A.handLabel(action)
     end
@@ -644,13 +764,17 @@ refresh=function()
     end
   end
  end
- if hasHands then notice:SetText(tr("Weapons: gold ranks both hands. Signed values compare both hands.","Armas: dorado compara ambas manos. El cambio compara ambas manos.")) end
+ if hasHands then notice:SetText(tr("Each row scores both hands. Signed values compare with equipped gear.","Cada fila suma ambas manos. El cambio se compara con tu equipo.")) end
  if loading and retry<5 and not pending then
   pending=true
   retry=retry+1
   C_Timer.After(.5,function() pending=false if F:IsShown() then refresh() end end)
  end
- if loading or missing then result:SetText(L("Incomplete comparison. Check items without a score."))
+ if mixed then
+  result:SetText(tr("Different slots. Compare matching gear to rank the rows.","Ranuras distintas. Compara la misma ranura para ordenar."))
+ elseif hasHands and count==1 and not loading and not missing then
+  result:SetText(tr("Add another weapon or pair to compare sets.","Añade otra arma o pareja para comparar conjuntos."))
+ elseif loading or missing then result:SetText(L("Incomplete comparison. Check items without a score."))
  elseif blocked>0 and count<2 then result:SetText(A.spanish and "Se excluyen los objetos de nivel superior." or "Above-level gear excluded. Add two items you meet the level for.")
  elseif count<2 then result:SetText(L("Add at least two items to compare."))
  elseif high==0 then result:SetText(L("No weighted stats for this specialization."))
@@ -681,7 +805,8 @@ add=function(link)
   notice:SetText(ok==nil and tr("Item loading. Try again shortly.","Objeto en carga. Inténtalo de nuevo.") or L("Only equipment can be compared."))
   return
  end
- for _,old in ipairs(db.links) do if old==link then notice:SetText(L("Already selected.")) return end end
+ for _,old in ipairs(db.links) do if old==link or db.partners[old]==link then notice:SetText(L("Already selected.")) return end end
+ if joinHands(link,#db.links) then retry=0 refresh() return true end
  if #db.links>=4 then notice:SetText(L("Four items selected. Remove one with X first.")) return end
  db.links[#db.links+1]=link
  retry=0
@@ -698,10 +823,26 @@ return function(msg)
  if type(ArcaneLedgerCharacter)~="table" then ArcaneLedgerCharacter={auto=true} end
  db=ArcaneLedgerCharacter
  if type(db.links)~="table" then db.links={} end
+ if type(db.partners)~="table" then db.partners={} end
  if not A.classes[db.class] then db.class=playerClass() end
  if not A.classes[db.class].specs[db.spec] then db.spec=1 end
- if (msg=="db" or msg=="help") and weightsUI.visible() then
+ if (msg=="add" or msg=="db" or msg=="help") and weightsUI.visible() then
   print(tr("Arcane Ledger: Apply or cancel your edits first.","Arcane Ledger: Primero aplica o cancela los cambios."))
+  return
+ end
+ if msg=="add" then
+  local link
+  if GameTooltip and GameTooltip:IsShown() and GameTooltip.GetItem then
+   link=select(2,GameTooltip:GetItem())
+  end
+  if not link then
+   print(tr("Arcane Ledger: Hover an exact listing and press the macro key.","Arcane Ledger: Pon el cursor sobre una oferta y pulsa la macro."))
+   return
+  end
+  F:Show()
+  compare()
+  refresh()
+  add(link)
   return
  end
  if msg=="db" and F:IsShown() then showDatabase() return end
@@ -713,10 +854,11 @@ return function(msg)
   local link=db.links[i]
   if type(link)=="string" and gear(link)==false then table.remove(db.links,i) end
  end
- if msg=="clear" then db.links={} end
+ if msg=="clear" then db.links={} db.partners={} end
  if msg=="reset" then
   A.flush()
   db.links={}
+  db.partners={}
   db.auto=false
   db.class=playerClass()
   db.spec=1

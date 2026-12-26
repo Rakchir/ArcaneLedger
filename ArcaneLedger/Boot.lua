@@ -1,6 +1,6 @@
 local _, A = ...
 local L=A.L
-local prefix="|cffffd100Arcane Ledger 0.16.0|r"
+local prefix="|cffffd100Arcane Ledger 0.16.2|r"
 local lastError
 local function command(msg)
  msg=(msg or ""):match("^%s*(.-)%s*$")

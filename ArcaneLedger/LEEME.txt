@@ -1,4 +1,4 @@
-Arcane Ledger 0.16.0 beta
+Arcane Ledger 0.16.2 beta
 Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
 La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
 Elige el perfil con /alc. Abre la ventana estándar de subastas.
@@ -21,3 +21,5 @@ Mej/Oro divide la mejora por el precio en oro. Una mejora de 9 puntos por 2 oros
 En las búsquedas de bolsas de DaylightUI, pulsa Casillas para ordenar de mayor a menor y vuelve a pulsar para invertir el orden. Las capacidades desconocidas van al final. Al volver al equipo se restauran las columnas de puntuación. En otras categorías se conservan las columnas de DaylightUI. Las búsquedas mixtas usan la vista de equipo.
 
 /alc db abre los pesos base. Copia el enlace al estudio desde la pestaña del libro. Las mejoras de armas incluyen ambas manos. La lista solo muestra equipo compatible. Vuelve a abrirla si faltan datos.
+
+0.16.1 | Asigna una tecla a la macro /alc add y púlsala sobre una oferta desplegada. También puedes pulsar Alt con Comparar abierto. Se requiere un enlace en la descripción. No se compra nada. Los objetos de mano compatibles se unen en la última fila disponible en cualquier orden. Añade cada pareja seguida. Cada X quita una pieza. Las cuatro filas admiten cuatro parejas. Compara la misma ranura para ver el ganador. Las subastas evalúan una compra a la vez.

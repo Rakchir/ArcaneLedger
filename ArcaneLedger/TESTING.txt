@@ -1,4 +1,4 @@
-Use /alc status to check version 0.16.0. Open the standard Auction House.
+Use /alc status to check version 0.16.2. Open the standard Auction House.
 Browse equipment. Check Score against the tooltip and click twice to test both directions.
 Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
 Change category during sorting. Check that old scores disappear. Close and reopen Browse.
@@ -61,3 +61,16 @@ Check tooltip, panel, Browse, Daylight and +2 per gold at 3g.
 Replace staff with one-hand 35 (-13). Off-hand alone should be unavailable.
 Check dual wield on/off, blocked weapons, pending data and unique restrictions.
 Confirm /alc db has the exact copyable Rakchir/ArcaneLedger-DataBase address.
+
+0.16.1 | Use /alc clear. Hover a specific auction row with a visible tooltip.
+Press the /alc add macro key with Compare closed. Repeat with an off-hand.
+Default Arcane Mage fixture, staff 30.80, sword 27.20, rod 1.60.
+Check sword alone -3.60, rod alone unavailable, pair 28.80 and -2.00.
+Test both orders, a locked item, duplicate, fifth item, missing tooltip,
+equipment changes and all three /alc db address selectors. Verify no purchase.
+
+0.16.2 | In Guide > Auction House check /macro and /alc add instructions.
+Select Evocator's Blade (29.60), Aboriginal Rod of Intellect (2.40) and
+Magician Staff of Magic (30.80). The pair wins at 32.00 (+1.20 vs staff).
+Reverse order, remove either half, reload and check all links. Check four
+pairs. A wand mixed with staves must suppress the overall winner.

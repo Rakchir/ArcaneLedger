@@ -1,4 +1,4 @@
-Arcane Ledger 0.16.0 beta
+Arcane Ledger 0.16.2 beta
 Open /alc for Classic comparison. Use the right-side armor and scroll tabs to switch between Compare and Guide. /alc help opens the guide. Finish weight edits with Apply or Cancel before switching. Gold ranks resulting totals for weapon sets and individual scores for other gear. Signed weapon values show the change across both hands. Auction styling stays native.
 Calibration uses the active level band over character edits over presets. Explicit target edits, including zero, win. Use /alc calibration to see the math.
 Select your profile in /alc. In DaylightUI Auction House 3.0.2, open Buy and browse equipment. Score, Upgrade and Up/Gold appear between Item and Lvl. Standard Browse is also supported.
@@ -23,3 +23,6 @@ Up/Gold divides Upgrade by the displayed price in gold. +9 points for 2 gold giv
 DaylightUI Buy shows Slots for containers and bag-only searches. Click Slots for largest first, then again to reverse. Unknown capacities appear last. Equipment searches restore the gear columns. Other single-category searches keep Daylight's own columns. Mixed results use the equipment layout. The slot sort covers loaded results only and leaves the search filters intact.
 
 /alc db opens the offline preset index. Copy the research repository address from the book tab. + Add item lists supported gear only. Retry after uncached item details load.
+
+0.16.1 | Bind a macro containing /alc add. Hover an expanded auction listing and press the key. Alternatively press Alt with Compare open. The item tooltip must expose a link. A grouped result may show a representative item. No purchase or auction search occurs.
+Compatible hand items join the most recent available matching row in either order. Add each pair together to control matching. Each X removes just its item. Four rows can hold four pairs. Scores show both hands for weapons. Compare matching equipment slots for a winner. Auctions still evaluate single purchases. Check proficiencies, unique effects and enchants.

@@ -55,13 +55,37 @@ local function pair(item,score,main,off)
     choose(score+main.score,"move")
    end
   end
+  if canOff and not canMain and (two or not main.slot) then return nil,false,"needMain" end
   if canOff and not two and main.slot and compatible(main.item) then
    choose(score+main.score,"off")
   end
  end
  if best then return math.floor((best-total)*100+.5)/100,false,action,total,best end
 end
+-- Two explicitly chosen items, separate from the one-purchase AH calculation.
+function A.previewPair(a,b)
+ if not a or not b or not next(a.stats) or not next(b.stats) then return end
+ local function main(x) return x.slot=="INVTYPE_WEAPONMAINHAND" or x.slot=="INVTYPE_WEAPON" end
+ if not main(a) or b.slot=="INVTYPE_WEAPONMAINHAND" then a,b=b,a end
+ if not main(a) or a.blocked or b.blocked then return end
+ local level=A.playerLevel()
+ if (a.required or 0)>level or (b.required or 0)>level then return end
+ if b.slot~="INVTYPE_SHIELD" and b.slot~="INVTYPE_HOLDABLE" then
+  if b.slot~="INVTYPE_WEAPONOFFHAND" and b.slot~="INVTYPE_WEAPON" then return end
+  if not (CanDualWield and CanDualWield()) then return end
+ end
+ if (a.unique or b.unique) and (not a.id or not b.id or a.id==b.id or a.group or b.group) then return end
+ if weights~=A.activeWeights or revision~=A.itemRevision then
+  base,weights,revision={},A.activeWeights,A.itemRevision
+ end
+ local m,o=equipped(16),equipped(17)
+ if not m or not o or (m.slot=="INVTYPE_2HWEAPON" and o.slot) then return nil,true end
+ local total=A.points(a,weights)+A.points(b,weights)
+ local before=m.score+o.score
+ return total,false,before,math.floor((total-before)*100+.5)/100
+end
 function A.handLabel(action)
+ if action=="needMain" then return T("Requires a one-handed main weapon","Requiere un arma de una mano") end
  if action=="both" then return T("Replace both hands","Sustituye ambas manos") end
  if action=="off" then return T("Replace off-hand","Cambia mano izquierda") end
  if action=="move" then return T("Move main to off-hand","Pasa la principal a la izquierda") end
