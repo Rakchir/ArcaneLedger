@@ -1,0 +1,23 @@
+Arcane Ledger 0.16.0 beta
+Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
+La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
+Elige el perfil con /alc. Abre la ventana estándar de subastas.
+Pulsa Puntos junto a los resultados para ordenar de mayor a menor. Pulsa otra vez para invertir.
+Solo se ordenan las filas cargadas. Repite tras actualizar la lista.
+Un guion indica datos insuficientes. Verifica los atributos y requisitos de la oferta exacta.
+Se eliminó el buscador independiente. /alc ah muestra el estado de la columna.
+En DaylightUI 3.0.2, usa la pestaña de compras. Puntos, Mejora y Mej/Oro aparecen antes del nivel. Al expandir un grupo se evalúa cada enlace disponible.
+En DaylightUI abre Comprar. Niv. indica el nivel requerido y Bloq. indica un requisito de equipo o clase en rojo para tu personaje. Ambos se ordenan después de los valores numéricos. Algunos requisitos personalizados podrían no detectarse.
+/alc filter off muestra todos los puntos. /alc filter on activa los avisos. Vuelve a pulsar Puntos para ordenar la lista estándar.
+Los personajes nuevos siguen la rama con más puntos. Para perfiles anteriores usa /alc auto on. Elegir manualmente, Mi clase, reset o /alc auto off desactiva el cambio automático.
+/alc talents muestra puntos de izquierda a derecha y rangos. Si hay empate, faltan datos o domina Feral, se conserva el perfil actual. Elige gato u oso manualmente.
+/alc levels muestra el orden inicial y sus cambios. /alc levels all resume todos los perfiles. /alc bands on permite editar los tramos 1-19, 20-39 y 40-59. A nivel 60 vuelve el perfil base. /alc raid on activa ajustes experimentales a nivel 60 en perfiles compatibles. Ambas opciones empiezan desactivadas.
+
+Pulsa Puntos o Mejora para ordenar de mayor a menor. Pulsa de nuevo para invertir el orden. Mejora resta los puntos del objeto equipado a los del anuncio. Verde indica ganancia y rojo pérdida. Una ranura vacía vale cero. Para anillos, abalorios y armas intercambiables se usa la ranura más débil. El guion va al final e indica que faltan datos o que debes revisar ambas manos. Vuelve a ordenar después de cambiar de equipo o cuando se carguen los objetos.
+
+Mej/Oro divide la mejora por el precio en oro. Una mejora de 9 puntos por 2 oros da +4,50. Se usa el precio mínimo del grupo o el precio unitario en Daylight. Verifica la variante y el precio antes de comprar. Sin precio válido o sin comparación aparece un guion.
+/alc calibration on activa ajustes experimentales por talentos. /alc calibration muestra los cambios y /alc calibration off los desactiva. Los pesos personalizados tienen prioridad. No se aplican ajustes adicionales a los perfiles de banda activos. Consulta Calibration.txt.
+
+En las búsquedas de bolsas de DaylightUI, pulsa Casillas para ordenar de mayor a menor y vuelve a pulsar para invertir el orden. Las capacidades desconocidas van al final. Al volver al equipo se restauran las columnas de puntuación. En otras categorías se conservan las columnas de DaylightUI. Las búsquedas mixtas usan la vista de equipo.
+
+/alc db abre los pesos base. Copia el enlace al estudio desde la pestaña del libro. Las mejoras de armas incluyen ambas manos. La lista solo muestra equipo compatible. Vuelve a abrirla si faltan datos.

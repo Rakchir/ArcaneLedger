@@ -1,0 +1,63 @@
+Use /alc status to check version 0.16.0. Open the standard Auction House.
+Browse equipment. Check Score against the tooltip and click twice to test both directions.
+Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
+Change category during sorting. Check that old scores disappear. Close and reopen Browse.
+Use /alc ah to report column detection. No auction search should run from Arcane Ledger.
+On both auction interfaces check an above-level item, untrained weapon, class-restricted item and usable item. Verify warnings against red tooltip labels. Sort both ways and check restricted groups at the bottom.
+Use /alc filter off then /alc filter on. Scroll, change profiles, train a weapon and level up. Check that labels refresh and verify the preference after reload.
+Hover the spec selector. Verify My class retains an existing same-class spec. Change a weight and check the Auction House scores.
+Compare /alc talents against the talent pane after spending points, resetting and reloading. Check ties and Feral. Verify /alc levels all, then change a band with /alc bands on and check /alc levels.
+In Browse and Daylight Buy, compare a high-score downgrade against a cheaper low-score upgrade in a different slot. Click Upgrade twice and switch back to Score. Verify the paired-slot maximum gain against both tooltip differences. Check unknowns last, empty slots, two-hand swaps, a changed ring, item suffixes, narrow windows and Spanish labels. Change profile during a long sort, then re-sort.
+Check Up/Gold in both interfaces with a zero price, a one-silver listing, a downgrade, a restricted item, and an expanded group. Change prices and reverse sort. Verify narrow-window alignment. Toggle calibration, change a talent rank without changing the dominant tree, and compare /alc calibration against the editor and new tooltip. Confirm manual weights and raid presets are preserved.
+
+Performance review | synthetic Lua CPU time, median of seven runs
+0.13.0 -> 0.14.0, standard Browse with 960 simulated listings and 10 visible rows
+First Score sort 8.797 -> 8.192 ms
+Repeated Score reversal 1.578 -> 0.882 ms (20 repetitions per run)
+Repeated Up/Gold reversal 1.198 ms
+20,000 unchanged refreshes 157.793 -> 161.612 ms
+Each sort scheduled nine callbacks. Timing excludes real timer delays, server responses and game rendering. Repeated sorts retain the last order and numerical keys for up to 2,048 rows. Values are checked before reusing that order. Live client CPU, memory and layout still need verification.
+0.14.1 | DaylightUI Buy. Sort Armor by Upgrade, then select Containers > Regular Bags > Bag. Confirm 14 on Darkmoon Storage Box. Click Slots twice. Check a name-only bag search, a recipe, a trade good and a weapon. Check that a selected price sort remains selected after leaving bags. Verify existing level, usability and max-price settings.
+
+0.15.1 | Open /alc with existing links and weights. Check Classic frame, icon tabs and gold leader.
+Check Guide pages and /alc help in English and Spanish. Alt must not add gear in Guide.
+Test Apply, Cancel, ESC, dragging to screen edges, ties, locked gear and refill after Clear.
+Verify /alc calibration with Holy Spiritual Guidance 5/5 and Healing Power 2
+(Spirit 1.15). Repeat with a band override and a manual Spirit of zero.
+Check live frame time during redraw and auctions with DaylightUI on and off.
+
+Offline performance | texlua mocks, seven-run medians, milliseconds
+                                 0.14.1    0.14.2
+Four-item redraw (5000/run)      0.04567   0.04506
+960 auction results, first sort  9.221     9.298
+Repeat sort (20/run)             1.0083    1.0288
+Upgrade per gold (20/run)        1.28285   1.3025
+20,000 unchanged ticks total     186.871   183.946
+No new widgets or net retained Lua heap growth after the redraw loop and GC.
+Mocks exclude actual rendering and client API costs.
+
+0.15.1 beta | Offline texlua, seven interleaved runs, median milliseconds
+                                      0.14.2    0.15.0    0.15.1
+Four-item redraw (5000/run)           0.05364   0.05390   0.03032
+Mock UI objects before opening Guide      155       184       158
+Standard Browse first sort, 960 rows   10.822    12.355    12.364
+Repeat sort (20/run)                    1.251     1.254     1.233
+Up/Gold sort (20/run)                   1.577     1.724     1.592
+20,000 unchanged Browse ticks total   241.034   254.276   279.596
+Auction code unchanged. Do not infer a speedup or FPS from these mocks.
+Guide stress, enUS/esES/esMX: 10,000 help/commands/compare cycles each.
+No additional mock widgets after warm-up. Tested override, revert, spec switch.
+Live: open /alc help before Compare. Check page changes, switch to Compare,
+change a weight, Apply and confirm stats and auction scores. Try /reload.
+
+0.15.2 | Open + Add item with mixed bags. Check supported rings, weapons and armor,
+including gear above your level. Exclude consumables, quest materials and bags.
+Retry after item data loads. Check drag, Alt and slash links. Check /alc help,
+the scroll tab, /alc db and the book tab. Browse all presets without changing
+the selected spec. Verify the offline notice until a public URL is configured.
+
+0.16.0 | Compare main 30 plus shield 12 against staff 48 (+6).
+Check tooltip, panel, Browse, Daylight and +2 per gold at 3g.
+Replace staff with one-hand 35 (-13). Off-hand alone should be unavailable.
+Check dual wield on/off, blocked weapons, pending data and unique restrictions.
+Confirm /alc db has the exact copyable Rakchir/ArcaneLedger-DataBase address.

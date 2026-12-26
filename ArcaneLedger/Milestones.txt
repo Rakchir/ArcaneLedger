@@ -1,0 +1,101 @@
+Bundled stat priorities by class and specialization
+L1 through L59 use the same order unless you edit level bands. L60 keeps that order with raid mode off. A second line shows only changes in order with /alc raid on. Equal weights share priority. These are scoring presets, not measured breakpoints.
+
+Mage / Arcane
+L1  Spell Damage = Spell Power > Arcane Damage > Intellect
+L60  Intellect > Spell Damage = Spell Power > Arcane Damage
+
+Mage / Fire
+L1  Spell Damage = Spell Power > Fire Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Spirit
+L60  Spell Damage = Spell Power > Fire Damage > Haste Rating = Hit Rating > Crit Rating > Intellect > Spirit
+
+Mage / Frost
+L1  Spell Damage = Spell Power > Frost Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Spirit
+L60  Spell Damage = Spell Power > Frost Damage > Haste Rating = Hit Rating > Crit Rating > Intellect > Spirit
+
+Priest / Holy
+L1  Mana per 5 sec > Healing Power = Spell Power > Intellect > Spirit > Haste Rating > Crit Rating
+L60  Intellect > Mana per 5 sec > Healing Power = Spell Power > Spirit > Haste Rating > Crit Rating
+
+Priest / Discipline
+L1  Mana per 5 sec > Healing Power = Spell Power > Intellect > Spirit > Haste Rating > Crit Rating
+L60  Intellect > Mana per 5 sec > Healing Power = Spell Power > Spirit > Haste Rating > Crit Rating
+
+Priest / Shadow
+L1  Spell Damage = Spell Power > Shadow Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Spirit
+L60  Spell Damage = Spell Power > Shadow Damage > Haste Rating = Hit Rating > Crit Rating > Spirit > Intellect
+
+Druid / Balance
+L1  Spell Damage = Spell Power > Intellect > Haste Rating = Hit Rating > Arcane Damage = Nature Damage > Crit Rating > Spirit
+L60  Spell Damage = Spell Power > Haste Rating = Hit Rating > Arcane Damage = Nature Damage > Crit Rating > Intellect > Spirit
+
+Druid / Feral Cat
+L1  Agility = Strength > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Stamina
+L60  Agility > Strength > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Stamina
+
+Druid / Feral Bear
+L1  Stamina > Defense Rating > Dodge Rating > Agility > Strength > Health > Armor
+
+Druid / Restoration
+L1  Mana per 5 sec > Healing Power = Spell Power > Intellect > Spirit > Haste Rating > Crit Rating
+L60  Intellect > Mana per 5 sec > Healing Power = Spell Power > Spirit > Haste Rating > Crit Rating
+
+Hunter / Beast Mastery
+L1  Ranged DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Ranged Attack Power > Intellect > Stamina
+
+Hunter / Marksmanship
+L1  Ranged DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Ranged Attack Power > Intellect > Stamina
+
+Hunter / Survival
+L1  Ranged DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Ranged Attack Power > Intellect > Stamina
+
+Paladin / Holy
+L1  Mana per 5 sec > Healing Power = Spell Power > Intellect > Spirit > Haste Rating > Crit Rating
+L60  Intellect > Mana per 5 sec > Healing Power = Spell Power > Spirit > Haste Rating > Crit Rating
+
+Paladin / Protection
+L1  Stamina = Weapon DPS > Defense Rating > Dodge Rating > Agility > Parry Rating > Block Rating = Strength > Block Value > Health > Armor
+
+Paladin / Retribution
+L1  Weapon DPS > Strength > Hit Rating > Agility > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Spell Damage = Spell Power > Intellect > Stamina
+
+Rogue / Assassination
+L1  Weapon DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Strength > Stamina
+
+Rogue / Combat
+L1  Weapon DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Strength > Stamina
+
+Rogue / Subtlety
+L1  Weapon DPS > Agility > Hit Rating > Crit Rating > Attack Power = Expertise Rating = Haste Rating = Strength > Stamina
+
+Shaman / Elemental
+L1  Spell Damage = Spell Power > Nature Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Spirit
+L60  Spell Damage = Spell Power > Nature Damage > Haste Rating = Hit Rating > Crit Rating > Intellect > Spirit
+
+Shaman / Enhancement
+L1  Weapon DPS > Strength > Hit Rating > Agility > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Spell Damage = Spell Power > Intellect > Stamina
+
+Shaman / Restoration
+L1  Mana per 5 sec > Healing Power = Spell Power > Intellect > Spirit > Haste Rating > Crit Rating
+L60  Intellect > Mana per 5 sec > Healing Power = Spell Power > Spirit > Haste Rating > Crit Rating
+
+Warlock / Affliction
+L1  Spell Damage = Spell Power > Shadow Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Fire Damage > Spirit
+L60  Spell Damage = Spell Power > Shadow Damage > Haste Rating = Hit Rating > Crit Rating > Intellect > Fire Damage > Spirit
+
+Warlock / Demonology
+L1  Spell Damage = Spell Power > Shadow Damage > Intellect > Haste Rating = Hit Rating > Crit Rating > Fire Damage > Spirit
+L60  Spell Damage = Spell Power > Shadow Damage > Haste Rating = Hit Rating > Crit Rating = Intellect > Fire Damage > Spirit
+
+Warlock / Destruction
+L1  Spell Damage = Spell Power > Fire Damage = Intellect > Haste Rating = Hit Rating > Crit Rating > Shadow Damage > Spirit
+L60  Spell Damage = Spell Power > Fire Damage > Haste Rating = Hit Rating > Crit Rating > Shadow Damage > Intellect > Spirit
+
+Warrior / Arms
+L1  Weapon DPS > Strength > Hit Rating > Agility > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Stamina
+
+Warrior / Fury
+L1  Weapon DPS > Strength > Hit Rating > Agility > Crit Rating > Attack Power = Expertise Rating = Haste Rating > Stamina
+
+Warrior / Protection
+L1  Stamina = Weapon DPS > Defense Rating > Dodge Rating > Agility > Parry Rating > Block Rating = Strength > Block Value > Health > Armor

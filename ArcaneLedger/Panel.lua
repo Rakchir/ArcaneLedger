@@ -1,0 +1,742 @@
+local _, A = ...
+local L=A.L
+local handle
+local function build()
+local db
+local function tr(en,es) return A.spanish and es or en end
+local F=CreateFrame("Frame","ArcaneLedgerPanel",UIParent)
+F:Hide()
+local function fill(parent,layer,r,g,b,a)
+ local tex=parent:CreateTexture(nil,layer)
+ tex:SetAllPoints(parent)
+ tex:SetColorTexture(r,g,b,a)
+ return tex
+end
+fill(F,"BACKGROUND",.06,.052,.045,.98)
+local rim=F:CreateTexture(nil,"BORDER")
+rim:SetPoint("TOPLEFT",0,0)
+rim:SetPoint("BOTTOMRIGHT",0,0)
+rim:SetTexture([[Interface\DialogFrame\UI-DialogBox-Background]])
+local header=F:CreateTexture(nil,"ARTWORK")
+header:SetPoint("TOPLEFT",2,-2)
+header:SetPoint("TOPRIGHT",-2,-2)
+header:SetHeight(27)
+header:SetColorTexture(.23,.16,.08,1)
+F:SetSize(502,570)
+F:SetPoint("CENTER",UIParent,"CENTER",0,0)
+F:SetFrameStrata("DIALOG")
+F:SetClampedToScreen(true)
+F:SetClampRectInsets(-12,48,14,-6)
+-- Keep the ornamental edge outside the working area.
+local trim=CreateFrame("Frame",nil,F,BackdropTemplateMixin and "BackdropTemplate" or nil)
+trim:SetPoint("TOPLEFT",-9,9)
+trim:SetPoint("BOTTOMRIGHT",9,-9)
+if trim.SetBackdrop then
+ trim:SetBackdrop({edgeFile=[[Interface\DialogFrame\UI-DialogBox-Border]],edgeSize=24})
+ trim:SetBackdropBorderColor(1,.78,.47,1)
+end
+local seal=CreateFrame("Frame",nil,F)
+seal:SetSize(44,44)
+seal:SetPoint("TOPLEFT",-8,10)
+local book=seal:CreateTexture(nil,"ARTWORK")
+book:SetAllPoints()
+book:SetTexture([[Interface\Icons\INV_Misc_Book_09]])
+if SetPortraitToTexture then SetPortraitToTexture(book,[[Interface\Icons\INV_Misc_Book_09]]) end
+local ring=seal:CreateTexture(nil,"OVERLAY")
+ring:SetPoint("CENTER")
+ring:SetSize(60,60)
+ring:SetTexture([[Interface\Minimap\MiniMap-TrackingBorder]])
+ring:SetTexCoord(0,.625,0,.625)
+ring:SetVertexColor(1,.82,.53)
+F:EnableMouse(true)
+F:SetMovable(true)
+F:RegisterForDrag("LeftButton")
+F:SetScript("OnDragStart",function(self) self:StartMoving() end)
+F:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
+F:Hide()
+if UISpecialFrames then table.insert(UISpecialFrames,"ArcaneLedgerPanel") end
+local function text(parent,font,x,y,width)
+ local t=parent:CreateFontString(nil,"OVERLAY",font)
+ t:SetPoint("TOPLEFT",x,-y)
+ t:SetWidth(width)
+ t:SetJustifyH("LEFT")
+ t:SetWordWrap(false)
+ return t
+end
+local function button(parent,label,x,y,width,fn)
+ local b=CreateFrame("Button",nil,parent)
+ b:SetSize(width,24)
+ b:SetPoint("TOPLEFT",x,-y)
+ -- Crop the padded 256 x 32 Classic button texture.
+ fill(b,"BACKGROUND",.62,.45,.21,1)
+ local inner=b:CreateTexture(nil,"BORDER")
+ inner:SetPoint("TOPLEFT",1,-1)
+ inner:SetPoint("BOTTOMRIGHT",-1,1)
+ inner:SetTexture([[Interface\Buttons\UI-Panel-Button-Up]])
+ inner:SetTexCoord(0,.625,0,.6875)
+ local hot=fill(b,"HIGHLIGHT",1,.78,.28,.2)
+ local caption=b:CreateFontString(nil,"OVERLAY","GameFontNormal")
+ caption:SetPoint("CENTER",0,0)
+ caption:SetWidth(width-6)
+ caption:SetJustifyH("CENTER")
+ caption:SetWordWrap(false)
+ caption:SetText(label)
+ b.caption=caption
+ b:RegisterForClicks("LeftButtonUp")
+ b:SetScript("OnClick",fn)
+ return b
+end
+-- Use the client skin and fonts so the panel follows the installed UI.
+local title=text(F,"GameFontNormal",40,9,420)
+title:SetJustifyH("CENTER")
+button(F,"X",463,4,32,function() F:Hide() end)
+title:SetText("Arcane Ledger   |cffe2bf86"..tr("Gear comparison","Comparar equipo").."|r")
+local classIcon=F:CreateTexture(nil,"ARTWORK")
+classIcon:SetSize(24,24)
+classIcon:SetPoint("TOPLEFT",18,-58)
+classIcon:SetTexture([[Interface\Glues\CharacterCreate\UI-CharacterCreate-Classes]])
+local function slotFrame(parent)
+ local edge=parent:CreateTexture(nil,"OVERLAY")
+ edge:SetTexture([[Interface\Buttons\UI-Quickslot2]])
+ edge:SetPoint("CENTER",parent.icon,"CENTER",0,0)
+ edge:SetSize(70,70)
+ return edge
+end
+local qualityColors={
+ [0]={.62,.62,.62},[1]={1,1,1},[2]={.12,1,0},[3]={0,.44,.87},
+ [4]={.64,.21,.93},[5]={1,.5,0},[6]={.9,.8,.5},[7]={0,.8,1}
+}
+local function qualityRGB(q)
+ local c=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+ if c then return c.r,c.g,c.b end
+ local rgb=qualityColors[q] or qualityColors[1]
+ return rgb[1],rgb[2],rgb[3]
+end
+local summary=F:CreateTexture(nil,"ARTWORK")
+summary:SetPoint("TOPLEFT",17,-477)
+summary:SetSize(468,45)
+summary:SetColorTexture(.18,.13,.075,1)
+local notice=text(F,"GameFontHighlightSmall",19,160,466)
+local result=text(F,"GameFontNormal",26,482,452)
+local hint=text(F,"GameFontHighlightSmall",26,502,452)
+hint:SetText(L("Estimated scores. Hover a row for details. Procs and set effects excluded."))
+local rows={}
+local info=(C_Item and C_Item.GetItemInfo) or GetItemInfo
+local readItem=A.item
+local refresh,add
+local popup=CreateFrame("Frame",nil,F)
+popup:SetFrameStrata("FULLSCREEN_DIALOG")
+popup:SetFrameLevel(F:GetFrameLevel()+20)
+popup:EnableMouse(true)
+popup:Hide()
+fill(popup,"BACKGROUND",.06,.05,.042,1)
+local choices={}
+local active
+local function dismiss()
+ popup:Hide()
+ active=nil
+end
+F:SetScript("OnHide",dismiss)
+F:SetScript("OnMouseDown",dismiss)
+local function menu(anchor,kind,list,width,up,selectChoice,page)
+ if active==kind and popup:IsShown() and not page then dismiss() return end
+ active=kind
+ page=page or 1
+ local pages=math.max(1,math.ceil(#list/9))
+ local first=(page-1)*9+1
+ local shown=math.min(9,#list-first+1)
+ popup:ClearAllPoints()
+ if kind=="inventory" then
+  popup:SetClampedToScreen(true)
+  local left=F.GetLeft and F:GetLeft()
+  if left and left>=width+6 then popup:SetPoint("TOPRIGHT",F,"TOPLEFT",-6,-48)
+  else popup:SetPoint("TOPLEFT",F,"TOPRIGHT",6,-48) end
+ else
+ popup:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT",anchor,up and "TOPLEFT" or "BOTTOMLEFT",0,up and 3 or -3)
+ end
+ popup:SetSize(width,shown*27+8+(pages>1 and 28 or 0))
+ for _,b in ipairs(choices) do b:Hide() end
+ local function entry(n,label,x,y,w,fn)
+  local b=choices[n]
+  if not b then
+   b=button(popup,"",0,0,w,fn)
+   choices[n]=b
+  end
+  b:ClearAllPoints()
+  b:SetPoint("TOPLEFT",x,-y)
+  b:SetSize(w,25)
+  b.caption:SetWidth(w-12)
+  b.caption:SetText(label)
+  b:SetScript("OnClick",fn)
+  local item=kind=="inventory" and n<=shown and list[first+n-1]
+  if item then
+   if not rawget(b,"pickerIcon") then
+    b.pickerIcon=b:CreateTexture(nil,"ARTWORK")
+    b.pickerIcon:SetSize(21,21)
+    b.pickerIcon:SetPoint("LEFT",4,0)
+    b.source=text(b,"GameFontHighlightSmall",w-91,6,86)
+    b.source:SetJustifyH("RIGHT")
+   end
+   b.pickerIcon:SetTexture(item.icon or 134400)
+   b.pickerIcon:Show()
+   b.source:SetText(item.source)
+   b.source:Show()
+   b.caption:ClearAllPoints()
+   b.caption:SetPoint("LEFT",30,0)
+   b.caption:SetWidth(w-126)
+   b.caption:SetJustifyH("LEFT")
+   b.caption:SetTextColor(qualityRGB(item.quality))
+  elseif rawget(b,"pickerIcon") then
+   b.pickerIcon:Hide()
+   b.source:Hide()
+   b.caption:ClearAllPoints()
+   b.caption:SetPoint("CENTER",0,0)
+   b.caption:SetJustifyH("CENTER")
+   b.caption:SetTextColor(1,.82,0)
+  end
+  b:Show()
+ end
+ for n=1,shown do
+  local idx=first+n-1
+  entry(n,L(list[idx].name),4,4+(n-1)*27,width-8,function()
+   dismiss()
+   selectChoice(idx)
+  end)
+ end
+ if pages>1 then
+  local function turn(step)
+   menu(anchor,kind,list,width,up,selectChoice,(page-1+step)%pages+1)
+  end
+  entry(10,L("Previous"),4,4+shown*27,140,function() turn(-1) end)
+  entry(11,L("Next (")..page.."/"..pages..")",148,4+shown*27,width-152,function() turn(1) end)
+ end
+ popup:Show()
+end
+local function selector(label,x,width,kind)
+ text(F,"GameFontNormalSmall",x,39,width):SetText(label)
+ local b=button(F,"",x,58,width,function(self)
+  local list=kind=="class" and A.classes or A.classes[db.class].specs
+  menu(self,kind,list,width,false,function(i)
+   db.auto=false
+   if kind=="class" then
+    if db.class~=i then db.class=i db.spec=1 end
+   else db.spec=i end
+   refresh()
+  end)
+ end)
+ b.caption:ClearAllPoints()
+ b.caption:SetPoint("LEFT",9,0)
+ b.caption:SetWidth(width-32)
+ b.caption:SetJustifyH("LEFT")
+ local arrow=b:CreateTexture(nil,"ARTWORK")
+ arrow:SetPoint("RIGHT",-3,0)
+ arrow:SetSize(21,21)
+ arrow:SetTexture([[Interface\ChatFrame\UI-ChatIcon-ScrollDown-Up]])
+ return b
+end
+local classButton=selector(L("Class"),48,141,"class")
+local specButton=selector(L("Specialization"),195,166,"spec")
+specButton:SetScript("OnEnter",function(self)
+ GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+ GameTooltip:SetText(A.detectionStatus(db))
+ GameTooltip:AddLine(A.milestones(db),1,1,1,true)
+ GameTooltip:AddLine("/alc auto on | off   /alc talents   /alc levels",1,1,1,true)
+ GameTooltip:Show()
+end)
+specButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
+local function playerClass()
+ local _,token=UnitClass("player")
+ for i,c in ipairs(A.classes) do if token==c.name:upper() then return i end end
+ return 1
+end
+button(F,L("My class"),367,58,117,function() db.auto=false local i=playerClass() if db.class~=i then db.class=i db.spec=1 end refresh() end)
+for i=1,4 do
+ local index=i
+ local r=CreateFrame("Button",nil,F)
+ rows[i]=r
+ r:SetSize(468,70)
+ r:SetPoint("TOPLEFT",17,-181-(i-1)*74)
+ local bg=r:CreateTexture(nil,"BACKGROUND")
+ bg:SetAllPoints()
+ bg:SetColorTexture(.045,.042,.035,.88)
+ r.bg=bg
+ r.bar=r:CreateTexture(nil,"ARTWORK")
+ r.bar:SetPoint("BOTTOMLEFT",66,6)
+ r.bar:SetHeight(5)
+ r.bar:SetColorTexture(.66,.59,.44,1)
+ r.number=text(r,"GameFontNormalSmall",2,3,22)
+ r.number:SetText(tostring(i))
+ local line=r:CreateTexture(nil,"BORDER")
+ line:SetPoint("TOPLEFT",0,0)
+ line:SetPoint("TOPRIGHT",0,0)
+ line:SetHeight(1)
+ line:SetColorTexture(.72,.58,.34,.5)
+ r:SetHighlightTexture([[Interface\QuestFrame\UI-QuestTitleHighlight]],"ADD")
+ r.icon=r:CreateTexture(nil,"ARTWORK")
+ r.icon:SetSize(42,42)
+ r.icon:SetPoint("LEFT",11,0)
+ r.icon:SetTexCoord(.07,.93,.07,.93)
+ r.edge=slotFrame(r)
+ r.rank=text(r,"GameFontNormalSmall",350,40,78)
+ r.rank:SetJustifyH("RIGHT")
+ r.title=text(r,"GameFontNormal",66,13,279)
+ r.detail=text(r,"GameFontHighlightSmall",66,39,277)
+ r.score=text(r,"GameFontNormalLarge",349,12,79)
+ r.score:SetJustifyH("RIGHT")
+ r.remove=button(r,"X",433,22,31,function() GameTooltip:Hide() table.remove(db.links,index) refresh() end)
+ r:SetScript("OnEnter",function(self)
+  if not self.link then return end
+  GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+  GameTooltip:SetHyperlink(self.link)
+  GameTooltip:AddLine(" ")
+  if self.handAction then GameTooltip:AddLine(self.handAction,1,.82,0) end
+  GameTooltip:AddLine(L("Arcane Ledger  -  Scored stats"),1,.82,0)
+  for _,part in ipairs(self.parts or {}) do
+   GameTooltip:AddDoubleLine(L(part[1]).."  +"..part[2],string.format(L("%.2f points"),part[3]),1,1,1,.9,.76,1)
+  end
+  GameTooltip:Show()
+ end)
+ r:SetScript("OnLeave",function() GameTooltip:Hide() end)
+end
+local held
+local instant=(C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+local function gear(link,slot)
+ if not slot and instant then slot=select(4,instant(link)) end
+ if not slot then slot=select(9,info(link)) end
+ if not slot then return nil end
+ return A.gearSlots[slot]~=nil
+end
+local function browse()
+ local pendingInfo=false
+ local list={}
+ local function offer(link,source)
+  if type(link)~="string" or not link:find("item:",1,true) then return end
+  local name,_,quality,_,_,_,_,_,slot,icon=info(link)
+  local ok=gear(link,slot)
+  if ok==nil then pendingInfo=true end
+  if not ok then return end
+  list[#list+1]={link=link,source=source,icon=icon,quality=quality,name=(name or link:match("%[(.-)%]") or L("Loading item"))}
+ end
+ for slot=1,19 do offer(GetInventoryItemLink("player",slot),L("Worn")) end
+ local size=(C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+ local bagLink=(C_Container and C_Container.GetContainerItemLink) or GetContainerItemLink
+ if size and bagLink then
+  for bag=0,NUM_BAG_SLOTS or 4 do
+   for slot=1,size(bag) or 0 do offer(bagLink(bag,slot),L("Bag ")..bag.." / "..slot) end
+  end
+ end
+ if pendingInfo then notice:SetText(tr("Some items are loading. Reopen + Add item to retry.","Cargando objetos. Vuelve a abrir la lista para actualizarla.")) end
+ if #list==0 and pendingInfo then return end
+ if #list==0 then notice:SetText(L("No gear found. Try /alc followed by an item link.")) return end
+ menu(held,"inventory",list,374,true,function(i) add(list[i].link) end)
+end
+local function fromCursor(self,click)
+ local kind,id,link=GetCursorInfo()
+ if kind=="item" then
+  if type(link)~="string" or not link:find("item:",1,true) then
+   if type(id)=="string" and id:find("item:",1,true) then link=id
+   elseif tonumber(id) then link=select(2,info(tonumber(id))) or ("item:"..id)
+   else link=nil end
+  end
+  if not link then notice:SetText(L("Cannot read this item. Put it back and click + Add item.")) return end
+  dismiss()
+  if add(link) then ClearCursor() end
+ elseif kind then notice:SetText(L("Only equipment can be compared."))
+ elseif self==held and click then browse()
+ else notice:SetText(L("Click + Add item to choose from bags or equipped gear.")) end
+end
+for _,r in ipairs(rows) do
+ r:SetScript("OnReceiveDrag",fromCursor)
+ r:SetScript("OnClick",function(self) if GetCursorInfo()=="item" then fromCursor(self) else dismiss() end end)
+end
+button(F,L("Clear all"),409,528,78,function() db.links={} refresh() end)
+held=button(F,L("+ Add item"),16,528,137,function(self) fromCursor(self,true) end)
+held:SetScript("OnReceiveDrag",function(self) fromCursor(self,false) end)
+local weightsUI=A.makeWeights(F,text,button,fill,function() refresh() end)
+button(F,L("Edit weights"),157,528,140,function()
+ dismiss()
+ weightsUI.open(db)
+end)
+-- The guide covers the comparison controls but leaves the title and tabs accessible.
+local guide=CreateFrame("Frame",nil,F)
+guide:SetFrameLevel(F:GetFrameLevel()+30)
+guide:SetPoint("TOPLEFT",5,-28)
+guide:SetPoint("BOTTOMRIGHT",-5,5)
+guide:EnableMouse(true)
+guide:Hide()
+fill(guide,"BACKGROUND",.065,.052,.043,1)
+local tabs,sections={},{}
+local function selectTab(n)
+ for i,b in ipairs(tabs) do
+  b.rim:SetColorTexture(i==n and 1 or .48,i==n and .82 or .34,i==n and .24 or .17,1)
+  b.mark:SetShown(i==n)
+ end
+end
+local database,renderDatabase
+local function compare()
+ if database then database:Hide() end
+ guide:Hide()
+ dismiss()
+ selectTab(1)
+end
+local function page(n)
+ for i,p in ipairs(sections) do
+  p.body:SetShown(i==n)
+  p.key.caption:SetText((i==n and "> " or "")..p.label)
+ end
+end
+local buildPages
+local function showGuide(first)
+ dismiss()
+ if weightsUI.visible() then return end
+ if database then database:Hide() end
+ if not sections[1] then buildPages() page(1) elseif first==true then page(1) end
+ guide:Show()
+ selectTab(2)
+end
+local function tab(n,label,icon,fn)
+ local b=CreateFrame("Button",nil,F)
+ tabs[n]=b
+ b:SetSize(44,46)
+ b:SetPoint("TOPLEFT",F,"TOPRIGHT",0,-34-(n-1)*48)
+ b.rim=fill(b,"BACKGROUND",.48,.34,.17,1)
+ local image=b:CreateTexture(nil,"ARTWORK")
+ image:SetPoint("TOPLEFT",3,-3)
+ image:SetPoint("BOTTOMRIGHT",-3,3)
+ image:SetTexture(icon)
+ b.mark=b:CreateTexture(nil,"OVERLAY")
+ b.mark:SetTexture([[Interface\Buttons\UI-ActionButton-Border]])
+ b.mark:SetBlendMode("ADD")
+ b.mark:SetSize(68,68)
+ b.mark:SetPoint("CENTER")
+ fill(b,"HIGHLIGHT",1,.84,.31,.25)
+ b:SetScript("OnClick",function() if not weightsUI.visible() then fn() end end)
+ b:SetScript("OnEnter",function(self)
+  GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+  GameTooltip:SetText(label)
+  if weightsUI.visible() then GameTooltip:AddLine(tr("Apply or cancel your edits first.","Primero aplica o cancela los cambios.")) end
+  GameTooltip:Show()
+ end)
+ b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+end
+tab(1,tr("Compare","Comparar"),[[Interface\Icons\INV_Chest_Cloth_17]],compare)
+tab(2,tr("Guide","Guía"),[[Interface\Icons\INV_Scroll_03]],showGuide)
+local function showDatabase()
+ if weightsUI.visible() then return end
+ dismiss()
+ guide:Hide()
+ if not database then
+  database=CreateFrame("Frame",nil,F)
+  database:SetFrameLevel(F:GetFrameLevel()+30)
+  database:SetPoint("TOPLEFT",5,-28)
+  database:SetPoint("BOTTOMRIGHT",-5,5)
+  database:EnableMouse(true)
+  fill(database,"BACKGROUND",.065,.052,.043,1)
+  text(database,"GameFontNormalLarge",18,16,450):SetText(tr("Arcane Ledger Database","Base de datos de Arcane Ledger"))
+  local profiles={}
+  for i,c in ipairs(A.classes) do
+   for j,s in ipairs(c.specs) do profiles[#profiles+1]={c=i,s=j,weights=s.weights} end
+  end
+  local pos=1
+  local label=text(database,"GameFontNormal",18,91,455)
+  local body=text(database,"GameFontHighlight",18,117,455)
+  body:SetWordWrap(true)
+  renderDatabase=function(step)
+   if not step then
+    for i,p in ipairs(profiles) do if p.c==db.class and p.s==db.spec then pos=i break end end
+   else pos=(pos-1+step)%#profiles+1 end
+   local p=profiles[pos]
+   local c=A.classes[p.c]
+   label:SetText(pos.." / "..#profiles.."    "..L(c.name).."    /    "..L(c.specs[p.s].name))
+   local lines={}
+   local sorted={}
+   for _,key in ipairs(A.statNames) do sorted[key]=p.weights[key] or 0 end
+   for _,key in ipairs(A.priorityOrder(sorted)) do
+    local v=sorted[key]
+    if v and v>0 then lines[#lines+1]=L(key).."    |cffffcf65x"..v.."|r" end
+   end
+   body:SetText(table.concat(lines,"\n"))
+  end
+  text(database,"GameFontHighlightSmall",18,44,455):SetText(tr("Base weights only. Browsing does not change your profile.","Solo pesos base. Consultarlos no cambia tu perfil."))
+  button(database,L("Previous"),18,343,143,function() renderDatabase(-1) end)
+  button(database,tr("My profile","Mi perfil"),174,343,143,function() renderDatabase() end)
+  button(database,tr("Next","Siguiente"),330,343,143,function() renderDatabase(1) end)
+  text(database,"GameFontNormal",18,390,452):SetText(tr("Research paper and data","Estudio y datos"))
+  if A.publicURL then
+   local url=CreateFrame("EditBox",nil,database)
+   url:SetSize(448,25)
+   url:SetPoint("TOPLEFT",18,-415)
+   url:SetFontObject(GameFontHighlight)
+   url:SetAutoFocus(false)
+   fill(url,"BACKGROUND",.2,.15,.09,1)
+   url:SetText(A.publicURL)
+   url:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
+   url:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+   url:SetScript("OnEditFocusLost",function(self) self:SetText(A.publicURL) end)
+   text(database,"GameFontHighlightSmall",18,450,452):SetText(tr("Select the address, copy it and open it in your browser.","Selecciona la dirección, cópiala y ábrela en tu navegador."))
+  else
+   text(database,"GameFontHighlight",18,416,452):SetText(tr("Offline edition. Public link pending publication.","Edición local. Enlace público pendiente de publicación."))
+  end
+  button(database,tr("Back to comparison","Volver a comparar"),134,497,224,compare)
+ end
+ renderDatabase()
+ database:Show()
+ selectTab(3)
+end
+tab(3,tr("Database","Base de datos"),[[Interface\Icons\INV_Misc_Book_11]],showDatabase)
+local function section(n,label,lines)
+ local body=CreateFrame("Frame",nil,guide)
+ body:SetAllPoints(guide)
+ local key=button(guide,label,12+(n-1)*158,12,152,function() page(n) end)
+ sections[n]={body=body,key=key,label=label}
+ local content=text(body,"GameFontHighlight",20,54,452)
+ content:SetWordWrap(true)
+ content:SetText(table.concat(lines,"\n"))
+end
+buildPages=function()
+ local function heading(s) return "|cffffcf65"..s.."|r" end
+ section(1,tr("Weights","Pesos"),{
+  heading(tr("Compare gear","Comparar equipo")),
+  tr("Choose a class and specialization. Use + Add item, drag gear here or tap Alt while hovering gear on the Compare tab. Compare up to four items for the same slot.","Elige clase y especialización. En Comparar, usa + Añadir, arrastra equipo o pulsa Alt sobre un objeto. Compara hasta cuatro objetos de la misma ranura."),"",
+  heading(tr("How scores work","Cómo se calculan los puntos")),
+  tr("Each stat contributes its amount times its weight. Add those points to get the score. A weight of 0 ignores that stat.","Multiplica cada atributo por su peso y suma los puntos. Un peso de 0 ignora ese atributo."),
+  tr("Example: 10 Intellect at 0.8 plus 4 Spell Power at 1 gives 8 + 4 = 12 points.","Ejemplo: 10 de intelecto a 0,8 y 4 de poder con hechizos a 1 dan 8 + 4 = 12 puntos."),"",
+  heading(tr("Reading the bars","Cómo leer las barras")),
+  tr("Gold marks the highest eligible score. A gap of -3 means three points behind the leader. Locked items cannot win. Hover a row for details. Procs and set bonuses are excluded.","El dorado indica el mejor resultado válido. -3 significa tres puntos por debajo del mejor. Los objetos bloqueados no ganan. Pasa el cursor para ver detalles. No se incluyen activaciones ni conjuntos."),"",
+  heading(tr("Edit weights","Editar pesos")),
+  tr("On Compare, select Edit weights. Apply saves changes for this character and specialization. Defaults followed by Apply restores the preset. Active level bands can override general weights.","En Comparar, edita los pesos. Aplicar guarda cambios para este personaje y especialización. Predeterminados y Aplicar restauran el perfil. Los tramos de nivel tienen prioridad sobre los pesos generales.")
+ })
+ section(2,tr("Auction House","Subastas"),{
+  heading(tr("DaylightUI Buy and standard Browse","Comprar en DaylightUI y búsqueda clásica")),
+  tr("Select your profile in Compare, then search for equipment. Arcane Ledger adds sortable columns to the existing auction list.","Elige un perfil en Comparar y busca equipo. Arcane Ledger añade columnas ordenables a la lista de subastas."),"",
+  heading(tr("Score","Puntos")),
+  tr("The item's weighted points. Level and locked warnings refer to your current character, even with another profile.","Puntos según los pesos. Los avisos de nivel y bloqueo se refieren al personaje actual, incluso con otro perfil."),"",
+  heading(tr("Upgrade","Mejora")),
+  tr("Listing score minus equipped score. Green is a gain, red a loss. An empty slot counts as zero. Weapon changes count both hands.","Puntos del objeto menos los del equipo actual. Verde indica ganancia y rojo pérdida. Una ranura vacía vale cero. Las armas cuentan ambas manos."),"",
+  heading(tr("Up/Gold","Mej/Oro")),
+  tr("Upgrade divided by price in gold. +9 for 2 gold gives +4.50 per gold. A dash means data is missing. Check the exact item and buyout before buying.","Mejora dividida por el precio en oro. +9 por 2 de oro da +4,50 por oro. Una raya indica datos insuficientes. Verifica el objeto y el precio antes de comprar."),"",
+  heading(tr("Sorting and bags","Orden y bolsas")),
+  tr("Click a heading for highest first, then again to reverse. Only loaded groups are sorted. DaylightUI shows Slots for bags. Use /alc ah to check integration.","Pulsa un encabezado para ordenar de mayor a menor y otra vez para invertir. Solo se ordenan grupos cargados. DaylightUI muestra Casillas para bolsas. Usa /alc ah para consultar la integración.")
+ })
+ local commands={heading(tr("Commands   /   Aliases: /algear, /arcaneledger","Comandos   /   Alias: /algear, /arcaneledger")),""}
+ local function cmd(s,en,es)
+  commands[#commands+1]=heading("/alc "..s).."   "..tr(en,es)
+ end
+ cmd("","Toggle window","Mostrar u ocultar")
+ cmd("show","Open Compare","Abrir Comparar")
+ cmd("db","Browse base weights","Consultar pesos base")
+ cmd("help","Open Guide","Abrir la guía")
+ cmd("[item link]","Add linked gear","Añadir equipo enlazado")
+ cmd("clear","Remove compared items","Vaciar comparación")
+ cmd("reset","Clear items, center, use own class and first spec","Vaciar, centrar y usar clase propia y primera especialización")
+ cmd("tips [on/off]","Toggle tooltip scores","Puntos en descripciones")
+ cmd("filter [on/off]","Toggle restriction warnings","Avisos de restricciones")
+ cmd("ah","Auction integration status","Estado de subastas")
+ cmd("status","Profile and diagnostics","Perfil y diagnóstico")
+ cmd("auto [on/off]","Talent detection","Detección de talentos")
+ cmd("talents","Talent details","Detalles de talentos")
+ cmd("levels [all]","Priority changes by level","Prioridad por nivel")
+ cmd("bands on/off","Level-specific weights","Pesos por tramo")
+ cmd("raid on/off","Experimental level 60 weights","Pesos experimentales de nivel 60")
+ cmd("calibration [on/off]","Talent adjustments","Ajustes por talentos")
+ commands[#commands+1]=""
+ commands[#commands+1]=tr("Brackets are optional arguments. Choose on or off. For an item, paste its actual link after /alc.","Los corchetes indican opciones. Elige on u off. Para añadir equipo, pega el enlace real después de /alc.")
+ section(3,tr("Commands","Comandos"),commands)
+ button(guide,tr("Back to comparison","Volver a comparar"),134,497,224,compare)
+end
+selectTab(1)
+
+F:SetScript("OnHide",function() compare() weightsUI.close() end)
+local toggle=button(F,"",302,528,104,function(self)
+ db.tooltip=db.tooltip==false
+ self.caption:SetText(A.toggleText(db))
+end)
+A.syncToggle=function(state) toggle.caption:SetText(A.toggleText(state)) end
+local retry=0
+local pending=false
+refresh=function()
+ dismiss()
+ local class=A.classes[db.class]
+ local spec=class.specs[db.spec]
+ local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class.name:upper()]
+ if coords then
+  classIcon:SetTexture([[Interface\Glues\CharacterCreate\UI-CharacterCreate-Classes]])
+  classIcon:SetTexCoord(coords[1],coords[2],coords[3],coords[4])
+ else
+  classIcon:SetTexture([[Interface\Icons\INV_Misc_Book_09]])
+  classIcon:SetTexCoord(0,1,0,1)
+ end
+ classButton.caption:SetText(L(class.name))
+ specButton.caption:SetText(L(spec.name))
+ local weights=weightsUI.draw(db)
+ toggle.caption:SetText(A.toggleText(db))
+ notice:SetText(L("Hover gear and tap Alt, drop it here, or click + Add item to browse."))
+ local level=A.playerLevel()
+ local hasHands=false
+ local blocked=0
+ local high,count,winners,missing,loading,firstSlot,mixed=0,0,{},false,false,nil,false
+ for i,r in ipairs(rows) do
+  local link=db.links[i]
+  r.link=link
+  r.parts=nil
+  r.handAction=false
+  r.bar:Hide()
+  r.bg:SetColorTexture(.079,.066,.054,i%2==0 and .75 or 1)
+  r.remove:SetShown(link~=nil)
+  r.score:SetTextColor(1,.82,0)
+  r.rank:SetText("")
+  r.points=nil
+  local item=link and readItem(link)
+  if not item then
+   r.icon:SetTexture([[Interface\PaperDoll\UI-Backpack-EmptySlot]])
+   r.icon:SetVertexColor(.72,.72,.72)
+   r.edge:SetVertexColor(.8,.75,.63)
+   r.title:SetTextColor(.85,.74,.52)
+   r.score:SetText("")
+   if link then
+    r.title:SetText(L("Waiting for item data"))
+    r.detail:SetText(L("Reopen the panel to retry if this persists."))
+    loading=true
+   else
+    r.title:SetText(L("Empty slot ")..i)
+    r.detail:SetText(i==#db.links+1 and L("Drop an item here or use Alt.") or "")
+   end
+  else
+    r.title:SetText(item.name)
+    r.icon:SetTexture(item.icon or 134400)
+    r.icon:SetVertexColor(1,1,1)
+    local red,green,blue=qualityRGB(item.quality)
+    r.title:SetTextColor(red,green,blue)
+    r.edge:SetVertexColor(red,green,blue)
+    local slot=item.slot=="INVTYPE_ROBE" and "INVTYPE_CHEST" or item.slot
+    firstSlot=firstSlot or slot
+    if slot~=firstSlot then mixed=true end
+    if not next(item.stats) then
+     r.score:SetText("")
+     r.detail:SetText(L("No supported stats detected. Check the tooltip."))
+     missing=true
+    else
+     local score,parts=A.score(item.stats,weights)
+     r.parts=parts
+     local locked=item.required and level>0 and item.required>level
+     if locked then r.rank:SetText(tr("Locked","Bloqueado")) blocked=blocked+1 r.title:SetText("|cffff6659L"..item.required.."|r  "..item.name) end
+     r.points=not locked and score or nil
+     r.score:SetText(string.format("%.2f",score))
+    local gear=A.gearSlots[item.slot]
+    if not locked and gear and (gear[1]==16 or gear[1]==17) and A.upgrade then
+     local delta,waiting,action,_,after=A.upgrade(item,score)
+     if waiting then loading=true end
+     if not after then locked=true end
+     r.points=after
+     score=after or 0
+     r.rank:SetText(A.upgradeLabel(delta))
+     hasHands=true
+     r.handAction=A.handLabel(action)
+    end
+     local labels={}
+     for j,p in ipairs(parts) do labels[j]="+"..p[2].." "..(A.spanish and A.short(p[1]) or p[1]) end
+     r.detail:SetText(table.concat(labels,"   "))
+     if not locked then
+     count=count+1
+     if score>high then high=score winners={} end
+     if score==high then winners[#winners+1]=i end
+     end
+    end
+  end
+ end
+ if hasHands then notice:SetText(tr("Weapons: gold ranks both hands. Signed values compare both hands.","Armas: dorado compara ambas manos. El cambio compara ambas manos.")) end
+ if loading and retry<5 and not pending then
+  pending=true
+  retry=retry+1
+  C_Timer.After(.5,function() pending=false if F:IsShown() then refresh() end end)
+ end
+ if loading or missing then result:SetText(L("Incomplete comparison. Check items without a score."))
+ elseif blocked>0 and count<2 then result:SetText(A.spanish and "Se excluyen los objetos de nivel superior." or "Above-level gear excluded. Add two items you meet the level for.")
+ elseif count<2 then result:SetText(L("Add at least two items to compare."))
+ elseif high==0 then result:SetText(L("No weighted stats for this specialization."))
+ else
+  for _,row in ipairs(rows) do
+   if row.points and row.points>0 then
+    row.bar:SetWidth(277*row.points/high)
+    row.bar:SetColorTexture(.66,.59,.44,1)
+    row.bar:Show()
+   end
+   if row.points==high then
+    row.bar:SetColorTexture(1,.78,.22,1)
+    row.bg:SetColorTexture(.23,.16,.055,.94)
+    row.score:SetTextColor(.35,1,.35)
+    if not row.handAction then row.rank:SetText(#winners>1 and L("Tied best") or L("Best")) end
+   elseif row.points and not row.handAction then
+    row.rank:SetText(string.format("-%.2f",high-row.points))
+   end
+  end
+  result:SetText((#winners>1 and L("Tie: items ") or L("Best score: item "))..table.concat(winners,", ")..(mixed and L("   -   Different gear slots") or ""))
+ end
+end
+A.redraw=function() if db and F:IsShown() then refresh() end end
+add=function(link)
+ if not link or not link:find("item:",1,true) then notice:SetText(L("No item found. Hover an item with a tooltip and tap Alt.")) return end
+ local ok=gear(link)
+ if not ok then
+  notice:SetText(ok==nil and tr("Item loading. Try again shortly.","Objeto en carga. Inténtalo de nuevo.") or L("Only equipment can be compared."))
+  return
+ end
+ for _,old in ipairs(db.links) do if old==link then notice:SetText(L("Already selected.")) return end end
+ if #db.links>=4 then notice:SetText(L("Four items selected. Remove one with X first.")) return end
+ db.links[#db.links+1]=link
+ retry=0
+ refresh()
+ return true
+end
+F:RegisterEvent("MODIFIER_STATE_CHANGED")
+F:SetScript("OnEvent",function(_,event,key,state)
+ if db and F:IsShown() and not (database and database:IsShown()) and not guide:IsShown() and not weightsUI.visible() and (key=="LALT" or key=="RALT") and tonumber(state)==1 then
+  if GameTooltip:IsShown() then local _,link=GameTooltip:GetItem() if link then add(link) end end
+ end
+end)
+return function(msg)
+ if type(ArcaneLedgerCharacter)~="table" then ArcaneLedgerCharacter={auto=true} end
+ db=ArcaneLedgerCharacter
+ if type(db.links)~="table" then db.links={} end
+ if not A.classes[db.class] then db.class=playerClass() end
+ if not A.classes[db.class].specs[db.spec] then db.spec=1 end
+ if (msg=="db" or msg=="help") and weightsUI.visible() then
+  print(tr("Arcane Ledger: Apply or cancel your edits first.","Arcane Ledger: Primero aplica o cancela los cambios."))
+  return
+ end
+ if msg=="db" and F:IsShown() then showDatabase() return end
+ if msg=="help" and F:IsShown() then showGuide(true) return end
+ if msg=="" and F:IsShown() then F:Hide() return end
+ weightsUI.close()
+ -- Prune only confirmed non-gear left by older versions. Keep uncached links.
+ for i=#db.links,1,-1 do
+  local link=db.links[i]
+  if type(link)=="string" and gear(link)==false then table.remove(db.links,i) end
+ end
+ if msg=="clear" then db.links={} end
+ if msg=="reset" then
+  A.flush()
+  db.links={}
+  db.auto=false
+  db.class=playerClass()
+  db.spec=1
+  F:ClearAllPoints()
+  F:SetPoint("CENTER",UIParent,"CENTER",0,0)
+ end
+ retry=0
+ F:Show()
+ refresh()
+ compare()
+ if msg=="db" then showDatabase() return end
+ if msg=="help" then showGuide(true) return end
+ if msg:find("item:",1,true) then add(msg)
+ elseif msg~="" and msg~="clear" and msg~="reset" and msg~="show" then
+  notice:SetText(L("Use /algear show, /algear clear or /algear reset."))
+ end
+end
+end
+function A.open(msg)
+ assert(A.classes and A.read and A.score,L("Missing Profiles.lua or Stats.lua. Reinstall the full folder."))
+ if not handle then handle=build() end
+ handle(msg)
+end
