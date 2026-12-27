@@ -393,6 +393,9 @@ local function update()
   end
   local resolved,link,price=pcall(linkAt,i)
   if not resolved then link=nil end
+  local offer=row.arcaneLedgerOffer
+  if type(offer)~="table" then offer={group=true} row.arcaneLedgerOffer=offer end
+  if offer.link~=link or offer.unit~=price then offer.link,offer.unit=link,price end
   -- Reuse the rendered value only for a resolved, unchanged listing.
   if not link or link~=c.link or c.weights~=A.activeWeights or c.rev~=A.itemRevision then
    local ok,value,warning,delta,pending=pcall(A.auctionScore,link)

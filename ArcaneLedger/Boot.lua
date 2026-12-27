@@ -1,6 +1,6 @@
 local _, A = ...
 local L=A.L
-local prefix="|cffffd100Arcane Ledger 0.16.2|r"
+local prefix="|cffffd100Arcane Ledger 0.17.2|r"
 local lastError
 local function command(msg)
  msg=(msg or ""):match("^%s*(.-)%s*$")
@@ -37,6 +37,10 @@ local function command(msg)
   end
   if A.character and A.toggleText then
    print(prefix.." "..A.toggleText(A.character()).." / "..(A.hookMode or "-").." / "..A.metrics.reads..(A.spanish and " lecturas, " or " reads, ")..A.metrics.hits..(A.spanish and " aciertos de caché" or " cache hits"))
+  end
+  if A.plannerStats then
+   local n,h,b=A.plannerStats()
+   print(prefix..string.format(A.spanish and " Plan de compra: %d precios, %d aciertos, %d cálculos" or " Planner: %d quotes, %d cache hits, %d builds",n,h,b))
   end
   if A.tipError then print(prefix.." "..A.tipError) end
   local version=GetBuildInfo and select(4,GetBuildInfo()) or "?"

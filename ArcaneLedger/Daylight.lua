@@ -141,7 +141,7 @@ local function read(row)
  end
  if not link then return end
  local score,warning,delta,pending=A.auctionScore(link)
- if not pending and (score or warning) then memo[row]={gen=state.gen,delta=delta,warning=warning,rev=A.itemRevision,itemLink=row.itemLink,score=score,weights=A.activeWeights,key=row.key,link=row.link} end
+ if not pending and (score or warning) then memo[row]={resolved=link,gen=state.gen,delta=delta,warning=warning,rev=A.itemRevision,itemLink=row.itemLink,score=score,weights=A.activeWeights,key=row.key,link=row.link} end
  return score,warning,delta
 end
 local function evaluate(row)
@@ -179,6 +179,7 @@ local function cell(button,cols,key,value)
  text:Show()
 end
 local function paint(button,row,cols)
+ button.arcaneLedgerOffer=nil
  if mode~="gear" then
   local n=evaluate(row)
   if mode=="bag" then cell(button,cols,id,n and tostring(n) or "—")
@@ -188,6 +189,12 @@ local function paint(button,row,cols)
   return
  end
  local value,warning,delta=evaluate(row)
+ local offer=button.ledgerQuoteCache
+ if type(offer)~="table" then offer={} button.ledgerQuoteCache=offer end
+ offer.link=row.link or row.itemLink or (memo[row] and memo[row].resolved)
+ offer.unit=row.unit
+ offer.group=row.kind~="step"
+ if offer.link and not row.gone then button.arcaneLedgerOffer=offer end
  cell(button,cols,id,A.scoreLabel(value,warning))
  cell(button,cols,upgrade,A.upgradeLabel(delta))
  cell(button,cols,gold,A.goldLabel(row[gold]))

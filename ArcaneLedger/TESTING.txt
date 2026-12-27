@@ -1,4 +1,4 @@
-Use /alc status to check version 0.16.2. Open the standard Auction House.
+Use /alc status to check version 0.17.2. Open the standard Auction House.
 Browse equipment. Check Score against the tooltip and click twice to test both directions.
 Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
 Change category during sorting. Check that old scores disappear. Close and reopen Browse.
@@ -74,3 +74,9 @@ Select Evocator's Blade (29.60), Aboriginal Rod of Intellect (2.40) and
 Magician Staff of Magic (30.80). The pair wins at 32.00 (+1.20 vs staff).
 Reverse order, remove either half, reload and check all links. Check four
 pairs. A wand mixed with staves must suppress the overall winner.
+
+0.17.0 | With the 30.80 Arcane Mage staff equipped, add the 29.60 blade, 2.40 rod and 36.40 staff. In /alc shop > Prices use 0.50, 0.25 and 5 gold respectively. Apply. Best score should favor the staff (+5.60). Up/Gold should favor the 32.00 pair (+1.20 / 0.75 = +1.60 vs +1.12). Blank the rod price. Confirm the pair has no ratio. Check zero cost, 4 decimal places, Cancel, reload, pagination and tooltips. Verify DaylightUI exact rows and grouped quotes, and test with DaylightUI disabled.
+
+0.17.1 | Check /alc status before and after rejecting a fifth staff with /alc add. Quote count must stay fixed. Switch planner sorts repeatedly, check hits, then edit a price and verify the new cost. Swap equipment and verify gains refresh.
+
+0.17.2 | Guide > Shop explains /alc add and /alc shop. Check blocked and high-level bag gear is hidden. Try wands alone, then a different staff and a main/off-hand pair. Verify Prices and Up/Gold.

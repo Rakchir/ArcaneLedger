@@ -1,4 +1,4 @@
-Arcane Ledger 0.16.2 beta
+Arcane Ledger 0.17.2 beta
 Open /alc for Classic comparison. Use the right-side armor and scroll tabs to switch between Compare and Guide. /alc help opens the guide. Finish weight edits with Apply or Cancel before switching. Gold ranks resulting totals for weapon sets and individual scores for other gear. Signed weapon values show the change across both hands. Auction styling stays native.
 Calibration uses the active level band over character edits over presets. Explicit target edits, including zero, win. Use /alc calibration to see the math.
 Select your profile in /alc. In DaylightUI Auction House 3.0.2, open Buy and browse equipment. Score, Upgrade and Up/Gold appear between Item and Lvl. Standard Browse is also supported.
@@ -26,3 +26,13 @@ DaylightUI Buy shows Slots for containers and bag-only searches. Click Slots for
 
 0.16.1 | Bind a macro containing /alc add. Hover an expanded auction listing and press the key. Alternatively press Alt with Compare open. The item tooltip must expose a link. A grouped result may show a representative item. No purchase or auction search occurs.
 Compatible hand items join the most recent available matching row in either order. Add each pair together to control matching. Each X removes just its item. Four rows can hold four pairs. Scores show both hands for weapons. Compare matching equipment slots for a winner. Auctions still evaluate single purchases. Check proficiencies, unique effects and enchants.
+
+0.17.0 | Weapon shopping
+Open /alc shop or the coin tab after adding weapons with /alc add. Select up to four comparison rows. The planner considers individual changes and all supported pairs across the selected rows, even if originally paired differently. It excludes ranged slots. Hover a result for item names and component prices.
+Best score highlights the highest positive upgrade. Up/Gold highlights the highest positive gain per paid gold. Each new hand costs its listed price. Keeping an equipped hand adds no cost. Check usability in game.
+Matching DaylightUI tooltip rows can supply the unit price. Group prices (~) are estimates. Standard Browse can supply an estimated minimum when the hovered row exposes a matching link. Verify the buyout. Re-add a listing to refresh its price.
+Prices accepts decimal gold (1.5025 = 1g 50s 25c). Apply saves for this session. Use 0 for owned items and blank for unknown. A missing component price leaves the total and ratio unavailable. Zero total has no ratio. Removing gear, clearing or reloading discards associated prices. No buying, bidding or extra searches.
+
+0.17.1 | Reuse unchanged weapon sets. /alc status shows session quotes, planner hits and builds. Rejected items no longer retain prices.
+
+0.17.2 | Guide > Shop explains /alc add and /alc shop. Check blocked and high-level bag gear is hidden. Try wands alone, then a different staff and a main/off-hand pair. Verify Prices and Up/Gold.

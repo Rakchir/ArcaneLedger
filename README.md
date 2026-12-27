@@ -1,6 +1,6 @@
 # Arcane Ledger
 
-Gear comparison and Auction House upgrades for WoW Forever. Version 0.16.2 beta, interface 16001.
+Gear comparison and Auction House upgrades for WoW Forever. Version 0.17.2 beta, interface 16001.
 
 [Research paper, calculations and data](https://github.com/Rakchir/ArcaneLedger-DataBase)
 
@@ -10,6 +10,11 @@ This beta compares supported main-hand and off-hand arrangements, including two-
 
 [English guide](ArcaneLedger/README.txt) · [Guía en español](ArcaneLedger/LEEME.txt) · [Test plan](ArcaneLedger/TESTING.txt)
 
-## 0.16.2 beta
 
-Bind `/alc add` to a macro key. Hover a specific auction listing with a visible item tooltip and press the key. With Compare open you can also tap Alt. A compatible main hand and off-hand share the most recent matching row. Each row compares the resulting set against equipped gear. Remove either item with its own X. Mixed slots have no overall winner. Auction columns still evaluate one purchase at a time. The book tab provides copyable links to the [paper](https://rakchir.github.io/ArcaneLedger-DataBase/), source and issue tracker.
+## Weapon shopping
+
+Use the macro `/alc add` over an exact listing. Open `/alc shop` to rank selected weapons and compatible pairs by total score or gain per gold. The planner does not place orders. Prices are local to your session. Use **Prices** to enter decimal gold, 0 for owned gear or blank for unknown. A tilde marks a group estimate. Verify the exact buyout and proficiency requirements.
+
+[Release notes](CHANGELOG.md) · [Research](https://rakchir.github.io/ArcaneLedger-DataBase/) · [Report an issue](https://github.com/Rakchir/ArcaneLedger/issues)
+
+Open Guide > Shop for step-by-step instructions. Compare wands separately.

@@ -283,7 +283,7 @@ for i=1,4 do
  r.detail=text(r,"GameFontHighlightSmall",66,39,277)
  r.score=text(r,"GameFontNormalLarge",349,12,79)
  r.score:SetJustifyH("RIGHT")
- r.remove=button(r,"X",433,22,31,function() GameTooltip:Hide() table.remove(db.links,index) refresh() end)
+ r.remove=button(r,"X",433,22,31,function() GameTooltip:Hide() if A.dropQuote then A.dropQuote(db.links[index]) end table.remove(db.links,index) refresh() end)
  r:SetScript("OnEnter",function(self)
   if not self.link then return end
   GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
@@ -309,12 +309,19 @@ end
 local function browse()
  local pendingInfo=false
  local list={}
- local function offer(link,source)
+ local level=A.playerLevel()
+ local function offer(link,source,bagged)
   if type(link)~="string" or not link:find("item:",1,true) then return end
   local name,_,quality,_,_,_,_,_,slot,icon=info(link)
   local ok=gear(link,slot)
   if ok==nil then pendingInfo=true end
   if not ok then return end
+  if bagged then
+   local item=A.item(link)
+   if not item then pendingInfo=true return end
+   if item.blocked or (item.required or 0)>level then return end
+   if item.slot=="INVTYPE_WEAPONOFFHAND" and CanDualWield and not CanDualWield() then return end
+  end
   list[#list+1]={link=link,source=source,icon=icon,quality=quality,name=(name or link:match("%[(.-)%]") or L("Loading item"))}
  end
  for slot=1,19 do offer(GetInventoryItemLink("player",slot),L("Worn")) end
@@ -322,12 +329,12 @@ local function browse()
  local bagLink=(C_Container and C_Container.GetContainerItemLink) or GetContainerItemLink
  if size and bagLink then
   for bag=0,NUM_BAG_SLOTS or 4 do
-   for slot=1,size(bag) or 0 do offer(bagLink(bag,slot),L("Bag ")..bag.." / "..slot) end
+   for slot=1,size(bag) or 0 do offer(bagLink(bag,slot),L("Bag ")..bag.." / "..slot,true) end
   end
  end
  if pendingInfo then notice:SetText(tr("Some items are loading. Reopen + Add item to retry.","Cargando objetos. Vuelve a abrir la lista para actualizarla.")) end
  if #list==0 and pendingInfo then return end
- if #list==0 then notice:SetText(L("No gear found. Try /alc followed by an item link.")) return end
+ if #list==0 then notice:SetText(tr("No usable gear found.","No hay equipo utilizable.")) return end
  menu(held,"inventory",list,374,true,function(i) add(list[i].link) end)
 end
 local function fromCursor(self,click)
@@ -349,7 +356,7 @@ for _,r in ipairs(rows) do
  r:SetScript("OnReceiveDrag",fromCursor)
  r:SetScript("OnClick",function(self) if GetCursorInfo()=="item" then fromCursor(self) else dismiss() end end)
 end
-button(F,L("Clear all"),409,528,78,function() db.links={} db.partners={} refresh() end)
+button(F,L("Clear all"),409,528,78,function() db.links={} db.partners={} if A.dropQuote then A.dropQuote() end refresh() end)
 held=button(F,L("+ Add item"),16,528,137,function(self) fromCursor(self,true) end)
 held:SetScript("OnReceiveDrag",function(self) fromCursor(self,false) end)
 local weightsUI=A.makeWeights(F,text,button,fill,function() refresh() end)
@@ -372,8 +379,9 @@ local function selectTab(n)
   b.mark:SetShown(i==n)
  end
 end
-local database,renderDatabase
+local database,renderDatabase,planner
 local function compare()
+ if planner then planner:Hide() end
  if database then database:Hide() end
  guide:Hide()
  dismiss()
@@ -387,6 +395,7 @@ local function page(n)
 end
 local buildPages
 local function showGuide(first)
+ if planner then planner:Hide() end
  dismiss()
  if weightsUI.visible() then return end
  if database then database:Hide() end
@@ -422,6 +431,7 @@ end
 tab(1,tr("Compare","Comparar"),[[Interface\Icons\INV_Chest_Cloth_17]],compare)
 tab(2,tr("Guide","Guía"),[[Interface\Icons\INV_Scroll_03]],showGuide)
 local function showDatabase()
+ if planner then planner:Hide() end
  if weightsUI.visible() then return end
  dismiss()
  guide:Hide()
@@ -496,10 +506,20 @@ local function showDatabase()
  selectTab(3)
 end
 tab(3,tr("Database","Base de datos"),[[Interface\Icons\INV_Misc_Book_11]],showDatabase)
+local function showPlanner()
+ if weightsUI.visible() then return end
+ dismiss()
+ guide:Hide()
+ if database then database:Hide() end
+ if not planner then planner=A.makePlanner(F,text,button,fill,tr,compare,function() showGuide() page(4) end) end
+ planner.open(db)
+ selectTab(4)
+end
+tab(4,tr("Weapon shopping","Compra de armas"),[[Interface\Icons\INV_Misc_Coin_01]],showPlanner)
 local function section(n,label,lines)
  local body=CreateFrame("Frame",nil,guide)
  body:SetAllPoints(guide)
- local key=button(guide,label,12+(n-1)*158,12,152,function() page(n) end)
+ local key=button(guide,label,12+(n-1)*119,12,115,function() page(n) end)
  sections[n]={body=body,key=key,label=label}
  local content=text(body,"GameFontHighlight",20,54,452)
  content:SetWordWrap(true)
@@ -526,6 +546,8 @@ buildPages=function()
   tr("3. With Compare open, you can also tap Alt over an item. Neither method buys anything.","3. Con Comparar abierto también puedes pulsar Alt sobre el objeto. Ningún método compra nada."),"",
   heading(tr("Compare both hands","Comparar ambas manos")),
   tr("Add a one-handed weapon and its off-hand in either order. They share the most recent compatible row. Add a staff to another row. Each X removes one item.","Añade un arma de una mano y su complemento en cualquier orden. Se unen en la última fila compatible. Añade un bastón en otra fila. Cada X quita un objeto."),"",
+  heading(tr("Weapon shopping   /alc shop","Compra de armas   /alc shop")),
+  tr("Rank sets by score or gain per gold. Prices accepts decimal gold. Enter 0 for owned items. Blank costs are unknown.","Ordena por puntos o mejora por oro. En Precios usa oro decimal, 0 para objetos propios y vacío si falta el precio."),"",
   heading(tr("DaylightUI Buy and standard Browse","Comprar en DaylightUI y búsqueda clásica")),
   tr("Score is for one item. Upgrade is the change against equipped gear from that purchase. A dash means unavailable. Level and restrictions use your character.","Puntos mide un objeto. Mejora indica el cambio frente al equipo actual con esa compra. Una raya indica datos no disponibles. Se aplica tu nivel y restricciones."),
   tr("Up/Gold divides Upgrade by price in gold. +9 for 2g gives +4.50. Confirm the exact item and buyout.","Mej/Oro divide Mejora por el precio en oro. +9 por 2 de oro da +4,50. Verifica el objeto y el precio."),
@@ -538,6 +560,7 @@ buildPages=function()
  cmd("","Toggle window","Mostrar u ocultar")
  cmd("show","Open Compare","Abrir Comparar")
  cmd("add","Macro: add hovered gear, including auctions","Macro: añadir equipo bajo el cursor, incluso en subastas")
+ cmd("shop","Weapon shopping planner","Plan de compra de armas")
  cmd("db","Browse base weights","Consultar pesos base")
  cmd("help","Open Guide","Abrir la guía")
  cmd("[item link]","Add linked gear","Añadir equipo enlazado")
@@ -556,6 +579,16 @@ buildPages=function()
  commands[#commands+1]=""
  commands[#commands+1]=tr("Brackets are optional arguments. Choose on or off. For an item, paste its actual link after /alc.","Los corchetes indican opciones. Elige on u off. Para añadir equipo, pega el enlace real después de /alc.")
  section(3,tr("Commands","Comandos"),commands)
+ section(4,tr("Shop","Compra"),{
+  heading(tr("1. Select weapons in Compare","1. Elige armas en Comparar")),
+  tr("Use + Add item for usable gear. For auctions, bind a macro containing /alc add to a key. Hover an exact listing and press that key. Repeat for each item.","Usa + Añadir objeto o asigna la macro /alc add a una tecla. Pon el cursor sobre cada oferta exacta y pulsa la tecla."),"",
+  heading(tr("2. Open the coin tab or type /alc shop","2. Abre la pestaña de monedas o usa /alc shop")),
+  tr("Shop uses your selection. It does not scan auctions or buy items. Try a staff or a one-handed weapon plus a compatible off-hand. Compare wands separately in Compare.","Compra usa tu selección. No busca ni compra objetos. Prueba un bastón o un arma de una mano con un complemento compatible. Usa Comparar para varitas."),"",
+  heading(tr("3. Read the result","3. Lee el resultado")),
+  tr("Best score ranks both hands. Gain is relative to equipped gear. A blade worth 29.60 plus a rod worth 2.40 scores 32.00, a gain of 1.20 over a 30.80 staff.","Puntuación ordena ambas manos. Mejora compara con tu equipo. Una espada de 29,60 y un complemento de 2,40 suman 32,00 y mejoran en 1,20 un bastón de 30,80."),"",
+  heading(tr("4. Compare prices","4. Compara precios")),
+  tr("In Prices, enter gold per item. Use 0 for owned items or leave unknown prices blank. Apply, then choose Up/Gold. A gain of 1.20 for 2 gold gives 0.60 per gold. Verify ~ estimates before buying.","En Precios introduce oro por objeto. Usa 0 si ya lo tienes o deja vacío si lo desconoces. Pulsa Aplicar y Mej/Oro. Una mejora de 1,20 por 2 de oro da 0,60 por oro. Verifica los precios con ~.")
+ })
  button(guide,tr("Back to comparison","Volver a comparar"),134,497,224,compare)
 end
 selectTab(1)
@@ -625,6 +658,7 @@ local function pairView(row,index)
   button(frame,"X",433,y,31,function()
    GameTooltip:Hide()
    local main=db.links[index]
+   if A.dropQuote then A.dropQuote(hand==1 and main or db.partners[main]) end
    if hand==1 then db.links[index]=db.partners[main] end
    db.partners[main]=nil
    refresh()
@@ -661,6 +695,7 @@ refresh=function()
  classButton.caption:SetText(L(class.name))
  specButton.caption:SetText(L(spec.name))
  local weights=weightsUI.draw(db)
+ if planner then planner.update() end
  toggle.caption:SetText(A.toggleText(db))
  notice:SetText(L("Hover gear and tap Alt, drop it here, or click + Add item to browse."))
  local level=A.playerLevel()
@@ -798,16 +833,17 @@ refresh=function()
  end
 end
 A.redraw=function() if db and F:IsShown() then refresh() end end
-add=function(link)
+add=function(link,capture)
  if not link or not link:find("item:",1,true) then notice:SetText(L("No item found. Hover an item with a tooltip and tap Alt.")) return end
  local ok=gear(link)
  if not ok then
   notice:SetText(ok==nil and tr("Item loading. Try again shortly.","Objeto en carga. Inténtalo de nuevo.") or L("Only equipment can be compared."))
   return
  end
- for _,old in ipairs(db.links) do if old==link or db.partners[old]==link then notice:SetText(L("Already selected.")) return end end
- if joinHands(link,#db.links) then retry=0 refresh() return true end
+ for _,old in ipairs(db.links) do if old==link or db.partners[old]==link then if capture and A.captureQuote then A.captureQuote(link) end notice:SetText(L("Already selected.")) return end end
+ if joinHands(link,#db.links) then if capture and A.captureQuote then A.captureQuote(link) end retry=0 refresh() return true end
  if #db.links>=4 then notice:SetText(L("Four items selected. Remove one with X first.")) return end
+ if capture and A.captureQuote then A.captureQuote(link) end
  db.links[#db.links+1]=link
  retry=0
  refresh()
@@ -815,8 +851,8 @@ add=function(link)
 end
 F:RegisterEvent("MODIFIER_STATE_CHANGED")
 F:SetScript("OnEvent",function(_,event,key,state)
- if db and F:IsShown() and not (database and database:IsShown()) and not guide:IsShown() and not weightsUI.visible() and (key=="LALT" or key=="RALT") and tonumber(state)==1 then
-  if GameTooltip:IsShown() then local _,link=GameTooltip:GetItem() if link then add(link) end end
+ if db and F:IsShown() and not (planner and planner:IsShown()) and not (database and database:IsShown()) and not guide:IsShown() and not weightsUI.visible() and (key=="LALT" or key=="RALT") and tonumber(state)==1 then
+  if GameTooltip:IsShown() then local _,link=GameTooltip:GetItem() if link then add(link,true) end end
  end
 end)
 return function(msg)
@@ -826,7 +862,7 @@ return function(msg)
  if type(db.partners)~="table" then db.partners={} end
  if not A.classes[db.class] then db.class=playerClass() end
  if not A.classes[db.class].specs[db.spec] then db.spec=1 end
- if (msg=="add" or msg=="db" or msg=="help") and weightsUI.visible() then
+ if (msg=="shop" or msg=="add" or msg=="db" or msg=="help") and weightsUI.visible() then
   print(tr("Arcane Ledger: Apply or cancel your edits first.","Arcane Ledger: Primero aplica o cancela los cambios."))
   return
  end
@@ -842,9 +878,10 @@ return function(msg)
   F:Show()
   compare()
   refresh()
-  add(link)
+  add(link,true)
   return
  end
+ if msg=="shop" and F:IsShown() then showPlanner() return end
  if msg=="db" and F:IsShown() then showDatabase() return end
  if msg=="help" and F:IsShown() then showGuide(true) return end
  if msg=="" and F:IsShown() then F:Hide() return end
@@ -854,6 +891,7 @@ return function(msg)
   local link=db.links[i]
   if type(link)=="string" and gear(link)==false then table.remove(db.links,i) end
  end
+ if (msg=="clear" or msg=="reset") and A.dropQuote then A.dropQuote() end
  if msg=="clear" then db.links={} db.partners={} end
  if msg=="reset" then
   A.flush()
@@ -869,6 +907,7 @@ return function(msg)
  F:Show()
  refresh()
  compare()
+ if msg=="shop" then showPlanner() return end
  if msg=="db" then showDatabase() return end
  if msg=="help" then showGuide(true) return end
  if msg:find("item:",1,true) then add(msg)
