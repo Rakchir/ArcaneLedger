@@ -434,3 +434,17 @@ f:SetScript("OnEvent",function(_,event)
   clear()
  end
 end)
+
+-- Read original result indices. Sorting only changes their display order.
+function A.browseRows()
+ if not open or not box or not box:IsVisible() or not list then return end
+ local provider=box:GetDataProvider()
+ if not provider then return end
+ local token,count=generation,provider:GetSize()
+ return {count=count,valid=function()
+  return open and generation==token and box and box:IsVisible() and box:GetDataProvider()==provider and provider:GetSize()==count
+ end,get=function(i)
+  local link,price=linkAt(i)
+  return link,price,true
+ end}
+end

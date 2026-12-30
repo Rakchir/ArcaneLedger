@@ -2,7 +2,7 @@
 ## OptionalDeps: DaylightUI_AuctionHouse
 ## Title: Arcane Ledger
 ## Notes: Compare up to four items by class and specialization. Type /alc.
-## Version: 0.17.2-beta
+## Version: 0.19.1-beta
 ## SavedVariablesPerCharacter: ArcaneLedgerCharacter
 ## Notes-esES: Compara hasta cuatro objetos por clase y especialización. Usa /alc.
 ## Notes-esMX: Compara hasta cuatro objetos por clase y especialización. Usa /alc.

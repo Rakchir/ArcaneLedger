@@ -1,4 +1,4 @@
-Arcane Ledger 0.17.2 beta
+Arcane Ledger 0.19.1 beta
 Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
 La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
 Elige el perfil con /alc. Abre la ventana estándar de subastas.
@@ -24,11 +24,24 @@ En las búsquedas de bolsas de DaylightUI, pulsa Casillas para ordenar de mayor 
 
 0.16.1 | Asigna una tecla a la macro /alc add y púlsala sobre una oferta desplegada. También puedes pulsar Alt con Comparar abierto. Se requiere un enlace en la descripción. No se compra nada. Los objetos de mano compatibles se unen en la última fila disponible en cualquier orden. Añade cada pareja seguida. Cada X quita una pieza. Las cuatro filas admiten cuatro parejas. Compara la misma ranura para ver el ganador. Las subastas evalúan una compra a la vez.
 
-0.17.0 | Compra de armas
-Añade armas con /alc add y abre /alc shop o la pestaña de la moneda. Compara mejoras individuales y combinaciones de las cuatro filas. Excluye armas a distancia. Pasa el cursor para ver los nombres y los precios.
-Puntuación destaca la mayor mejora positiva. Mej/Oro destaca la mejora positiva por oro pagado. Los precios de grupo (~) son estimaciones. Comprueba la oferta exacta.
+0.18.0 | Compra de equipo
+Añade equipo con /alc add y abre /alc shop o la pestaña de la moneda. Compara mejoras individuales y combinaciones de las cuatro filas. Incluye armadura, varitas, anillos y abalorios. Pasa el cursor para ver los nombres y los precios.
+Mayor mejora destaca la mejor opción por ranura. Mej/Oro destaca la mejora positiva por oro pagado. Los precios de grupo (~) son estimaciones. Comprueba la oferta exacta.
 En Precios indica oro decimal (1,5025 = 1 oro, 50 plata y 25 cobre). Usa 0 para objetos propios y deja vacío si falta el precio. Un coste cero no tiene proporción. Aplica los cambios antes de salir. Los precios se eliminan al quitar los objetos o recargar. No compra ni hace consultas adicionales.
 
 0.17.1 | Se reutilizan conjuntos sin cambios. /alc status muestra precios, aciertos y cálculos. Se descartan precios de objetos rechazados.
 
 0.17.2 | Guía > Compra explica /alc add y /alc shop. Se oculta equipo de bolsa restringido o de nivel superior.
+
+/alc tips muestra el estado. Usa /alc tips on o /alc tips off por personaje. Ejecuta /alc tiptest antes y después de pasar el cursor sobre equipo con atributos. Si no aumenta el contador, prueba en la bolsa sin otros complementos de descripciones.
+
+En Precios / Tope, fija un presupuesto en oro para maximizar la mejora total con costes conocidos. En empate se elige el menor coste. Cero solo permite equipo propio. Borra el tope para volver a las recomendaciones por ranura.
+
+0.18.1 | Guía > Compra explica el tope. Usa Precios / Tope y pulsa Aplicar. Busca filas doradas en todas las páginas. Mej/Oro reordena el plan. Borra el tope y pulsa Aplicar para elegir por ranura. Al recargar se borran precios y tope. Usa /alc status para consultar la caché.
+
+0.19.0 | Buscar mejoras
+En Comparar o Compra, pasa el cursor sobre cada pieza para ver cantidad × peso y puntos. El total individual puede diferir del conjunto.
+Busca equipo en DaylightUI o la subasta clásica y abre /alc shop sin extras. Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras para actualizar. Solo se detectan mejoras individuales positivas de las filas cargadas. Se reemplazan sugerencias y precios, manteniendo los fijos. Comprueba estimaciones (~) y variantes. No hay consultas ni compras automáticas.
+Asigna /alc pin a una tecla. Apunta a un objeto y pulsa para fijar o quitar. Fija ambas manos para comparar parejas. /alc unpin borra solo extras. Recargar o borrar todo también los quita. Cuatro filas más ocho extras permiten 12 objetos individuales o hasta 16 con parejas. En Precios / Tope cambia de página y pulsa Aplicar. El presupuesto cubre la selección. Consulta Guía > Buscar.
+
+0.19.1 | Compra muestra objeto, cambio y precio en oro, plata y cobre. Igual indica empate. Pasa el cursor para ver puntos y mejora por oro. ~ indica estimación. /alc status muestra filas, resultados reutilizados, lotes y tiempo máximo si se puede medir. Los precios se revisan en cada búsqueda.

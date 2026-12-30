@@ -21,15 +21,191 @@ function A.captureQuote(link)
   quotes[link]={price=q.unit,estimate=q.group}
  else quotes[link]=nil end
 end
+-- Shop-only items last until reload. Find replaces previous suggestions, never pins.
+local extra,pinned={},{}
+local scanID=0
+local function selected(db,link)
+ for _,k in ipairs(db.links or {}) do
+  if k==link or (db.partners and db.partners[k]==link) then return true end
+ end
+end
+function A.stopSearch() scanID=scanID+1 end
+function A.clearExtras(db,keepPins)
+ A.stopSearch()
+ local keep={}
+ for _,link in ipairs(extra) do
+  if keepPins and pinned[link] then keep[#keep+1]=link
+  elseif not selected(db,link) then quotes[link]=nil end
+ end
+ if not keepPins then pinned={} end
+ extra=keep
+ cache=nil
+end
+function A.extraCount() return #extra end
+function A.pin(db,link)
+ if not itemKey(link) then return "hover" end
+ local item=A.item(link)
+ if not item or not A.gearSlots[item.slot] then return "gear" end
+ if selected(db,link) then return "compare" end
+ A.stopSearch()
+ if pinned[link] then
+  for i,k in ipairs(extra) do if k==link then table.remove(extra,i) break end end
+  pinned[link],quotes[link],cache=nil,nil,nil
+  return "removed"
+ end
+ local found=false
+ for _,k in ipairs(extra) do if link==k then found=true end end
+ if not found then
+  if #extra>=8 then
+   local replace
+   for i=#extra,1,-1 do if not pinned[extra[i]] then replace=i break end end
+   if not replace then return "full" end
+   local old=table.remove(extra,replace)
+   if not selected(db,old) then quotes[old]=nil end
+  end
+  extra[#extra+1]=link
+ end
+ pinned[link]=true
+ A.captureQuote(link)
+ cache=nil
+ return "pinned"
+end
+function A.loadedRows()
+ local ok,src=pcall(function()
+  return (A.daylightRows and A.daylightRows()) or (A.browseRows and A.browseRows())
+ end)
+ if ok then return src end
+end
+-- Only scores are reusable. Always read the current auction link and price.
+local gains,report
+function A.discoveryReport()
+ if not report then return A.spanish and "Sin búsquedas." or "No discovery scan yet." end
+ local ms=report.timed and string.format("%.2f ms",report.peak) or "-"
+ return string.format(A.spanish and "Subastas %d/%d, caché %d, lotes %d, máximo %s" or "Listings %d/%d, reused %d, batches %d, peak %s",
+  report.read,report.total,report.hits,report.batches,ms)
+end
+function A.findUpgrades(db,byValue,done)
+ A.stopSearch()
+ local id=scanID
+ local source=A.loadedRows()
+ if not source or source.count==0 then done("empty",0) return end
+ local revision,weights=A.itemRevision,A.activeWeights
+ local level=A.playerLevel()
+ local dual=CanDualWield and CanDualWield()
+ if not gains or gains.rev~=revision or gains.weights~=weights or gains.level~=level or gains.dual~=dual then
+  gains={rev=revision,weights=weights,level=level,dual=dual,values={},count=0}
+ end
+ local clock=debugprofilestop
+ report={read=0,total=source.count,hits=0,batches=0,peak=0,timed=clock~=nil}
+ local cap=32
+ local pos,top=1,{}
+ local excluded,wear={},{}
+ local function skip(link)
+  local key=itemKey(link)
+  if key then excluded[key]=true end
+ end
+ for _,link in ipairs(db.links or {}) do skip(link) skip(db.partners and db.partners[link]) end
+ for link in pairs(pinned) do skip(link) end
+ local function better(a,b)
+  if byValue and a.ratio~=b.ratio then return (a.ratio or -1)>(b.ratio or -1) end
+  if a.gain~=b.gain then return a.gain>b.gain end
+  return (a.price or math.huge)<(b.price or math.huge)
+ end
+ local scratch={}
+ local function visit(i)
+  local link,price,estimate=source.get(i)
+  local key=itemKey(link)
+  if not key or excluded[key] then return end
+  local gain=gains.values[key]
+  if gain~=nil then
+   report.hits=report.hits+1
+  else
+   local item=A.item(link)
+   if not item or not A.gearSlots[item.slot] or item.blocked or (item.required or 0)>level or not next(item.stats) then return end
+   for _,slot in ipairs(A.gearSlots[item.slot]) do
+    if wear[slot]==nil then wear[slot]=itemKey(GetInventoryItemLink("player",slot)) or false end
+    if wear[slot]==key then return end
+   end
+   gain=A.upgrade(item,A.points(item,weights))
+   if gain and gains.count<5120 then
+    gains.values[key]=gain
+    gains.count=gains.count+1
+   end
+  end
+  if not gain or gain<=0 then return end
+  if type(price)~="number" or price<=0 then price=nil end
+  local row=scratch
+  row.key,row.link,row.price,row.estimate,row.gain,row.ratio=key,link,price,estimate,gain,A.perGold(gain,price)
+  if top[8] and not better(row,top[8]) then return end
+  for j,v in ipairs(top) do
+   if key==v.key then
+    if not better(row,v) then return end
+    scratch=table.remove(top,j)
+    break
+   end
+  end
+  local j=1
+  while top[j] and not better(row,top[j]) do j=j+1 end
+  if j<=8 then
+   table.insert(top,j,row)
+   if row==scratch then scratch=top[9] or {} end
+   top[9]=nil
+  end
+ end
+ local step
+ local function run()
+  if id~=scanID then return end
+  if revision~=A.itemRevision or weights~=A.activeWeights or not source.valid() then done("changed",0) return end
+  if clock then
+   local start=clock()
+   local first=pos
+   while pos<=source.count and pos-first<cap do
+    visit(pos)
+    pos=pos+1
+    if clock()-start>=1.15 then break end
+   end
+   local elapsed=clock()-start
+   report.peak=math.max(report.peak,elapsed)
+   cap=math.max(4,math.min(96,math.floor((pos-first)/math.max(.05,elapsed))))
+  else
+   pos=A.batchEnd(pos,source.count,visit)
+  end
+  report.batches=report.batches+1
+  report.read=pos-1
+  if pos<=source.count then C_Timer.After(.01,step) return end
+  A.clearExtras(db,true)
+  local n=0
+  for _,v in ipairs(top) do
+   if #extra>=8 then break end
+   if not selected(db,v.link) then
+    extra[#extra+1]=v.link
+    if v.price then quotes[v.link]={price=v.price,estimate=v.estimate} end
+    n=n+1
+   end
+  end
+  done("ready",n)
+ end
+ step=function()
+  local ok,err=pcall(run)
+  if not ok then A.auctionStatus=tostring(err) done("changed",0) end
+ end
+ step()
+end
+
 function A.dropQuote(link)
  cache=nil
- if link then quotes[link]=nil else quotes={} end
+ if link then quotes[link]=nil else A.clearExtras(ArcaneLedgerCharacter or {}) quotes={} end
+end
+local function money(value)
+ local s=value:match("^%s*(.-)%s*$"):gsub(",",".")
+ if s=="" then return nil end
+ if not s:match("^%d+%.?%d*$") or s:match("%.%d%d%d%d%d") or tonumber(s)>99999999 then return false end
+ return math.floor(tonumber(s)*10000+.5)
 end
 function A.setQuote(link,value)
- local s=value:match("^%s*(.-)%s*$"):gsub(",",".")
- if s=="" then quotes[link]=nil return true end
- if not s:match("^%d+%.?%d*$") or s:match("%.%d%d%d%d%d") or tonumber(s)>99999999 then return false end
- quotes[link]={price=math.floor(tonumber(s)*10000+.5),manual=true}
+ local amount=money(value)
+ if amount==false then return false end
+ quotes[link]=amount and {price=amount,manual=true} or nil
  return true
 end
 local function candidates(db)
@@ -38,39 +214,125 @@ local function candidates(db)
   if not link then return end
   local item=A.item(link)
   local slots=item and A.gearSlots[item.slot]
-  if not slots or (slots[1]~=16 and slots[1]~=17) then return end
+  if not slots then return end
   local q=quotes[link]
-  list[#list+1]={item=item,link=link,price=q and q.price,estimate=q and q.estimate,manual=q and q.manual}
+  list[#list+1]={item=item,link=link,slot=slots[1]==17 and 16 or slots[1],price=q and q.price,estimate=q and q.estimate,manual=q and q.manual}
  end
  for _,link in ipairs(db.links) do append(link) append(db.partners[link]) end
+ for _,link in ipairs(extra) do if not selected(db,link) then append(link) end end
  return list
 end
 local function order(results,byValue)
  table.sort(results,function(a,b)
   if byValue and a.ratio~=b.ratio then return (a.ratio or -math.huge)>(b.ratio or -math.huge) end
-  if a.total~=b.total then return a.total>b.total end
+  if a.gain~=b.gain then return a.gain>b.gain end
   if a.cost~=b.cost then return (a.cost or math.huge)<(b.cost or math.huge) end
   return a.index<b.index
  end)
 end
-local function unchanged(list,previous)
- if #list~=#previous then return false end
- for i,a in ipairs(list) do
-  local b=previous[i]
-  if a.link~=b.link or a.item~=b.item or a.price~=b.price or
-     a.estimate~=b.estimate or a.manual~=b.manual then return false end
+-- Validate the saved selection without rebuilding candidate tables on cache hits.
+local function matches(a,link)
+ if not a or a.link~=link or A.item(link)~=a.item then return false end
+ local q=quotes[link]
+ return a.price==(q and q.price) and a.estimate==(q and q.estimate) and a.manual==(q and q.manual)
+end
+local function unchanged(db,list)
+ local n=0
+ for _,link in ipairs(db.links) do
+  n=n+1
+  if not matches(list[n],link) then return false end
+  local partner=db.partners[link]
+  if partner then
+   n=n+1
+   if not matches(list[n],partner) then return false end
+  end
  end
- return true
+ for _,link in ipairs(extra) do
+  if not selected(db,link) then
+   n=n+1
+   if not matches(list[n],link) then return false end
+  end
+ end
+ return n==#list
+end
+-- A choice replaces one slot group. Two rings/trinkets or both hands form
+-- a single choice so that two purchases cannot claim the same baseline.
+local function wornScore(slot,link)
+ if not link then
+  if GetInventoryItemID and GetInventoryItemID("player",slot) then return end
+  return 0
+ end
+ local item=A.item(link)
+ if item and next(item.stats) then return A.points(item,A.activeWeights),item end
+end
+local function compatible(x,y)
+ if not x or not y or not (x.unique or y.unique) then return true end
+ return x.id and y.id and x.id~=y.id and not x.group and not y.group
+end
+local names=A.spanish and {"Cabeza","Cuello","Hombros","","Pecho","Cintura","Piernas","Pies","Muñecas","Manos","Anillos","","Abalorios","","Espalda","Armas","","Distancia"}
+  or {"Head","Neck","Shoulders","","Chest","Waist","Legs","Feet","Wrists","Hands","Rings","","Trinkets","","Back","Weapons","","Ranged"}
+local function slotName(slot)
+ return names[slot]
+end
+-- Exact search over the selected rows only. Costs are copper and gains use hundredths.
+function A.plan(results,limit,byValue)
+ local groups,slots={},{}
+ local chosen={}
+ for _,v in ipairs(results) do
+  if v.gain>0 and (limit==nil or (v.cost and v.cost<=limit)) then
+   if not groups[v.slot] then groups[v.slot]={} slots[#slots+1]=v.slot end
+   local group=groups[v.slot]
+   group[#group+1]=v
+   if limit==nil and (not byValue or v.ratio) and not group.pick then
+    group.pick=v
+    chosen[v]=true
+   end
+  end
+ end
+ if limit==nil then return chosen end
+ -- Keep tied budget choices stable across display sorts.
+ table.sort(slots)
+ for _,slot in ipairs(slots) do
+  table.sort(groups[slot],function(x,y) return x.index<y.index end)
+ end
+ local bound={[#slots+1]=0}
+ for i=#slots,1,-1 do
+  local max=0
+  for _,v in ipairs(groups[slots[i]]) do max=math.max(max,math.floor(v.gain*100+.5)) end
+  bound[i]=bound[i+1]+max
+ end
+ local gain,cost=0,0
+ local current={}
+ local function visit(i,g,c)
+  if g+bound[i]<gain then return end
+  if i>#slots then
+   if g>gain or (g==gain and c<cost) then
+    gain,cost=g,c
+    chosen={}
+    for v in pairs(current) do chosen[v]=true end
+   end
+   return
+  end
+  for _,v in ipairs(groups[slots[i]]) do
+   if c+v.cost<=limit then
+    current[v]=true
+    visit(i+1,g+math.floor(v.gain*100+.5),c+v.cost)
+    current[v]=nil
+   end
+  end
+  visit(i+1,g,c)
+ end
+ visit(1,0,0)
+ return chosen,gain/100,cost
 end
 -- Keep just the current selection and two sort orders. Never reuse pending scores.
 function A.shopping(db,byValue)
- local list=candidates(db)
  local main,off=GetInventoryItemLink("player",16),GetInventoryItemLink("player",17)
  local level,dual=A.playerLevel(),CanDualWield and CanDualWield()
  local mode=byValue and "value" or "score"
  if cache and cache.weights==A.activeWeights and cache.rev==A.itemRevision and
     cache.level==level and cache.dual==dual and cache.main==main and cache.off==off and
-    unchanged(list,cache.list) then
+    unchanged(db,cache.list) then
   hits=hits+1
   if not cache[mode] then
    local copy={}
@@ -82,33 +344,84 @@ function A.shopping(db,byValue)
  end
  cache=nil
  builds=builds+1
+ local list=candidates(db)
  local pending=false
  local results={}
  local best,deal
+ local function price(x)
+  if x.slot==16 and (x.link==main or x.link==off) then return 0 end
+  return x.price
+ end
  local function insert(a,b,total,gain,action)
   if not total or not gain then return end
-  local cost=a.price
-  if b then cost=cost and b.price and cost+b.price end
+  local ca,cb=price(a),b and price(b)
+  local cost=ca
+  if b then cost=ca and cb and ca+cb end
   local ratio=A.perGold(gain,cost)
-  local entry={action=action,a=a,b=b,total=total,gain=gain,cost=cost,ratio=ratio,
+  local entry={ca=ca,cb=cb,slot=a.slot,action=action,a=a,b=b,total=total,gain=gain,cost=cost,ratio=ratio,
    estimate=a.estimate or (b and b.estimate),index=#results+1}
   results[#results+1]=entry
-  if gain>0 and (not best or total>best.total or
-   (total==best.total and (cost or math.huge)<(best.cost or math.huge))) then best=entry end
+  if gain>0 and (not best or gain>best.gain or
+   (gain==best.gain and (cost or math.huge)<(best.cost or math.huge))) then best=entry end
   if gain>0 and ratio and (not deal or ratio>deal.ratio) then deal=entry end
  end
+ -- Read each occupied slot once per rebuild, including both ring/trinket positions.
+ local snapshots
+ local function equipped(slot)
+  snapshots=snapshots or {}
+  if not snapshots[slot] then
+   local link=GetInventoryItemLink("player",slot)
+   local points,item=wornScore(slot,link)
+   snapshots[slot]={link=link,points=points,item=item}
+  end
+  return snapshots[slot]
+ end
+ local function eligible(a)
+  return next(a.item.stats) and not a.item.blocked and (a.item.required or 0)<=level
+ end
  for i,a in ipairs(list) do
-  if next(a.item.stats) then
-   local delta,waiting,action,_,after=A.upgrade(a.item,A.points(a.item,A.activeWeights))
-   -- A flexible weapon already worn cannot also fill the other hand without a second copy.
-   pending=pending or waiting
-   local worn=a.link==main or a.link==off
-   if not worn then insert(a,nil,after,delta,action) end
-   for j=i+1,#list do
-    local b=list[j]
-    local total,loading,before,gain=A.previewPair(a.item,b.item)
-    pending=pending or loading
-    insert(a,b,total,gain,action)
+  if eligible(a) then
+   local points=A.points(a.item,A.activeWeights)
+   if a.slot==16 then
+    local delta,waiting,action,_,after=A.upgrade(a.item,points)
+    pending=pending or waiting
+    if a.link~=main and a.link~=off then insert(a,nil,after,delta,action) end
+    for j=i+1,#list do
+     local b=list[j]
+     if b.slot==16 and eligible(b) then
+      local total,loading,_,gain=A.previewPair(a.item,b.item)
+      pending=pending or loading
+      insert(a,b,total,gain,action)
+     end
+    end
+   else
+    local slot=a.slot
+    local second=A.gearSlots[a.item.slot][2]
+    local left=equipped(slot)
+    local right=second and equipped(second)
+    local function worn(x)
+     return x.link==left.link or (right and x.link==right.link)
+    end
+    local first,x=left.points,left.item
+    local other,y=right and right.points,right and right.item
+    if not first or (second and not other) then pending=true
+    elseif not worn(a) then
+     local base=first
+     if second then
+      base=compatible(a.item,y) and first or nil
+      if compatible(a.item,x) and (not base or other<base) then base=other end
+     end
+     if base then insert(a,nil,points,math.floor((points-base)*100+.5)/100) end
+     if second then
+      for j=i+1,#list do
+       local b=list[j]
+       if b.slot==slot and eligible(b) and not worn(b) and compatible(a.item,b.item) then
+        local total=points+A.points(b.item,A.activeWeights)
+        insert(a,b,total,math.floor((total-first-other)*100+.5)/100)
+       end
+      end
+     end
+    end
    end
   end
  end
@@ -139,11 +452,31 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  local tableView,editor=layer(),layer()
  editor:Hide()
  local byValue,page,db=false,1
+ local budget,limit
+ local lastRows,lastLimit,picks,gain,spent,lastPage
  local lines,fields={},{}
  local redraw
- label(f,14,10,460,true):SetText(tr("Weapon shopping planner","Plan de compra de armas"))
- local status=label(f,14,31,462,false)
- local function sort(v) byValue=v page=1 redraw() end
+ local status
+ local title=label(f,14,10,282,true)
+ local function updateTitle()
+  title:SetText(tr("Gear shop  ·  Extra ","Compra  ·  Extras ")..#extra.."/8")
+ end
+ local function find()
+  status:SetText(tr("Checking loaded auctions...","Revisando subastas cargadas..."))
+  A.findUpgrades(db,byValue,function(reason,n)
+   page=1
+   lastPage=nil
+   redraw()
+   if reason=="ready" then
+    if n==0 and #extra==8 then help:SetText(tr("All 8 slots pinned. Use /alc pin to remove one.","8 fijos. Usa /alc pin para quitar uno."))
+    elseif n==0 then help:SetText(tr("No new upgrades found. Try another search or pin a pair.","Sin mejoras nuevas. Prueba otra búsqueda o fija una pareja.")) end
+   elseif reason=="empty" then status:SetText(tr("Open an auction gear search first.","Primero busca equipo en la subasta."))
+   else status:SetText(tr("Results changed. Try again.","Resultados modificados. Vuelve a intentarlo.")) end
+  end)
+ end
+ button(tableView,tr("Find upgrades","Buscar mejoras"),294,4,182,find)
+ status=label(f,14,31,462,false)
+ local function sort(v) A.stopSearch() byValue=v page=1 redraw() end
  local score=button(tableView,"",14,54,147,function() sort(false) end)
  local value=button(tableView,"",171,54,147,function() sort(true) end)
  local function gold(c)
@@ -151,8 +484,31 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   if c==0 then return tr("Owned","En bolsa") end
   return string.format("%.4f",c/10000):gsub("0+$",""):gsub("%.$","").."g"
  end
+ local function coins(c)
+  if not c then return tr("Unknown","Sin precio") end
+  if c==0 then return tr("Owned","Propio") end
+  c=math.floor(c+.5)
+  local g,s,b=math.floor(c/10000),math.floor(c/100)%100,c%100
+  local label=(g>0 and g.."g " or "")..(s>0 and s.."s " or "")..(b>0 and b.."c" or "")
+  return (label:gsub(" $",""))
+ end
+ local pricePage=1
+ local flip
+ local function showPrices()
+  flip.caption:SetText(pricePage==1 and "1 / 2  >" or "<  2 / 2")
+  for i,e in ipairs(fields) do
+   local show=e.link and math.ceil(i/8)==pricePage or false
+   e:ClearFocus()
+   e:SetShown(show)
+   e.description:SetShown(show)
+  end
+ end
+ flip=button(editor,"",350,4,125,function() pricePage=3-pricePage showPrices() end)
  local function prices()
+  A.stopSearch()
+  pricePage=1
   local items=candidates(db)
+  budget:SetText(limit and string.format("%.4f",limit/10000) or "")
   tableView:Hide()
   editor:Show()
   for i,e in ipairs(fields) do
@@ -161,42 +517,48 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
    e:SetShown(a~=nil)
    e.description:SetShown(a~=nil)
    if a then
-    e.description:SetText(a.item.name)
+    e.description:SetText((pinned[a.link] and tr("[Pin] ","[Fijo] ") or "")..a.item.name)
     e.original=a.price and string.format("%.4f",a.price/10000) or ""
     e:SetText(e.original)
    end
   end
+  flip:SetShown(#items>8)
+  showPrices()
   status:SetText(tr("Gold per item. Enter 0 for owned gear. Blank means unknown.","Oro por objeto. Usa 0 si ya lo tienes. Vacío si no sabes el precio."))
  end
- button(tableView,tr("Prices","Precios"),328,54,147,prices)
- for i,h in ipairs({tr("Item or set","Objeto o conjunto"),tr("Score","Puntos"),tr("Gain","Mejora"),tr("Cost","Coste"),tr("Up/Gold","Mej/Oro")}) do
-  local col=label(tableView,({14,201,262,325,411})[i],89,({185,57,60,82,66})[i])
-  if i>1 then col:SetJustifyH("RIGHT") end
-  col:SetText(h)
- end
+ button(tableView,tr("Prices / Budget","Precios / Tope"),328,54,147,prices)
+ label(tableView,16,89,252):SetText(tr("Item or pair","Objeto o pareja"))
+ local change=label(tableView,274,89,91)
+ change:SetJustifyH("RIGHT")
+ change:SetText(tr("Vs. equipped","Cambio"))
+ local cost=label(tableView,369,89,105)
+ cost:SetJustifyH("RIGHT")
+ cost:SetText(tr("Price","Precio"))
  for i=1,6 do
   local row=CreateFrame("Button",nil,tableView)
   row:SetPoint("TOPLEFT",12,-109-(i-1)*51)
   row:SetSize(468,49)
   row.bg=fill(row,"BACKGROUND",.12,.1,.08,1)
-  row.name1=label(row,4,6,182,true)
-  row.name2=label(row,4,26,182)
-  row.nums={}
-  for k,x in ipairs({189,250,313,399}) do
-   local cell=label(row,x,17,({57,60,82,66})[k])
-   cell:SetJustifyH("RIGHT")
-   row.nums[k]=cell
-  end
+  row.name1=label(row,5,6,256,true)
+  row.name2=label(row,5,26,256)
+  row.change=label(row,262,6,91,true)
+  row.verdict=label(row,262,26,91)
+  row.price=label(row,357,16,105)
+  for _,cell in ipairs({row.change,row.verdict,row.price}) do cell:SetJustifyH("RIGHT") end
   row:SetScript("OnEnter",function(self)
    local v=self.entry
    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-   GameTooltip:SetText(v.a.item.name)
-   GameTooltip:AddLine(gold(v.a.price),1,.85,.55)
+   GameTooltip:SetText(slotName(v.slot).." - "..v.a.item.name)
+   GameTooltip:AddLine((pinned[v.a.link] and tr("[Pin] ","[Fijo] ") or "")..gold(v.ca),1,.85,.55)
+   A.breakdown(GameTooltip,v.a.item)
    if v.b then
     GameTooltip:AddLine(v.b.item.name,1,1,1)
-    GameTooltip:AddLine(gold(v.b.price),1,.85,.55)
-   else GameTooltip:AddLine(A.handLabel(v.action),1,1,1) end
-   GameTooltip:AddLine(string.format("%.2f -> %.2f",v.total-v.gain,v.total),1,1,1)
+    GameTooltip:AddLine((pinned[v.b.link] and tr("[Pin] ","[Fijo] ") or "")..gold(v.cb),1,.85,.55)
+    A.breakdown(GameTooltip,v.b.item)
+   elseif v.slot==16 then GameTooltip:AddLine(A.handLabel(v.action),1,1,1) end
+   GameTooltip:AddDoubleLine(tr("Equipped -> New","Actual -> Nuevo"),string.format("%.2f -> %.2f",v.total-v.gain,v.total))
+   GameTooltip:AddDoubleLine(tr("Gain per gold","Mejora por oro"),A.goldLabel(v.ratio))
+   GameTooltip:AddDoubleLine(tr("Total cost","Coste total"),(v.estimate and v.cost and "~" or "")..gold(v.cost))
    GameTooltip:Show()
   end)
   row:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -208,18 +570,18 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  pager:SetJustifyH("CENTER")
  local pages=1
  local function turn(n) page=(page-1+n)%pages+1 redraw() end
- button(tableView,tr("Previous","Anterior"),14,461,142,function() turn(-1) end)
- button(tableView,tr("Next","Siguiente"),334,461,142,function() turn(1) end)
+ local prevButton=button(tableView,tr("Previous","Anterior"),14,461,142,function() turn(-1) end)
+ local nextButton=button(tableView,tr("Next","Siguiente"),334,461,142,function() turn(1) end)
  button(tableView,tr("Back to comparison","Volver a comparar"),14,498,264,compare)
  if guide then button(tableView,tr("Shop guide","Guía de compra"),286,498,190,guide) end
  local empty=label(tableView,23,143,440,true)
  empty:SetWordWrap(true)
  local note=label(editor,16,58,454)
  note:SetWordWrap(true)
- note:SetText(tr("Use decimal gold, e.g. 1.5025 for 1g 50s 25c. Prices last until reload. Verify exact buyouts before buying.","Usa oro decimal, por ejemplo 1,5025. Los precios duran hasta recargar. Verifica las ofertas antes de comprar."))
- for i=1,8 do
+ note:SetText(tr("1.5025 = 1g 50s 25c. A budget of 0 allows owned gear only. Apply saves until reload.","1,5025 = 1 oro, 50 plata y 25 cobre. Tope 0 solo admite equipo propio. Aplica para guardar hasta recargar."))
+ for i=1,16 do
   local e=CreateFrame("EditBox",nil,editor)
-  local y=104+(i-1)*43
+  local y=104+((i-1)%8)*43
   e.description=label(editor,15,y+6,302,true)
   e:SetSize(150,26)
   e:SetPoint("TOPLEFT",324,-y)
@@ -232,72 +594,121 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
   fields[i]=e
  end
+ budget=CreateFrame("EditBox",nil,editor)
+ budget:SetSize(150,25)
+ budget:SetPoint("TOPLEFT",324,-444)
+ budget:SetFontObject(GameFontHighlight)
+ budget:SetAutoFocus(false)
+ budget:SetJustifyH("CENTER")
+ budget:SetMaxLetters(13)
+ fill(budget,"BACKGROUND",.21,.17,.12,1)
+ budget:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+ label(editor,15,449,302,true):SetText(tr("Budget in gold (blank = no limit)","Presupuesto en oro (vacío = sin límite)"))
  local function closeEditor()
+  lastPage=nil
+  budget:ClearFocus()
   for _,e in ipairs(fields) do e:ClearFocus() end
   editor:Hide()
   tableView:Show()
  end
  button(editor,tr("Cancel","Cancelar"),14,475,200,function() closeEditor() redraw() end)
  button(editor,tr("Apply","Aplicar"),274,475,200,function()
+  local amount=money(budget:GetText())
+  if amount==false then
+   status:SetText(tr("Invalid budget. Enter gold with up to four decimals.","Presupuesto no válido. Usa hasta cuatro decimales."))
+   budget:SetFocus()
+   return
+  end
   local old=quotes
   quotes={}
   for link,q in pairs(old) do quotes[link]=q end
-  for _,e in ipairs(fields) do
+  for i,e in ipairs(fields) do
    if e.link and e:GetText()~=e.original and not A.setQuote(e.link,e:GetText()) then
     quotes=old
     status:SetText(tr("Enter 0 to 99999999 gold, up to four decimals.","Usa de 0 a 99999999 de oro con hasta cuatro decimales."))
+    pricePage=math.ceil(i/8)
+    showPrices()
     e:SetFocus()
     return
    end
   end
+  limit=amount
   closeEditor()
   redraw()
  end)
  redraw=function()
   if not f:IsShown() or editor:IsShown() then return end
   local results,best,deal,items,pending=A.shopping(db,byValue)
+  -- Unchanged data already has its labels, colors and budget picks on screen.
+  if lastPage==page and lastRows==results and limit==lastLimit then return end
+  lastPage=nil
+  updateTitle()
   empty:SetShown(#results==0)
   if #results==0 then
    local reason
    if pending then
-    reason=tr("Equipped weapon score unavailable. Check equipped stats and reopen Shop once item data loads.","Falta la puntuación del equipo. Revisa sus estadísticas y vuelve a abrir Compra al cargar los datos.")
+    reason=tr("Equipped score unavailable. Check equipped stats and reopen Shop once item data loads.","Falta la puntuación del equipo. Revisa sus estadísticas y vuelve a abrir Compra al cargar los datos.")
    elseif #items==0 then
-    reason=tr("No hand weapons loaded. Wands and ranged gear use Compare only.","Sin armas de mano cargadas. Usa Comparar para varitas y armas a distancia.")
+    reason=tr("No gear loaded. Search for gear at auction and click Find upgrades, or use /alc pin on a hovered item.","Busca equipo en subasta y pulsa Buscar mejoras o usa /alc pin sobre un objeto.")
    else
-    reason=tr("No valid swap yet. Check level and proficiency. An equipped weapon alone is not a purchase. Pair an off-hand with a usable one-hander.","Sin cambio válido. Revisa nivel y competencia. Añade un arma distinta de la equipada. Combina un complemento con un arma de una mano.")
+    reason=tr("Check level, proficiency and stats. Choose gear different from what you wear. An off-hand needs a compatible weapon.","Revisa nivel, competencia y atributos. Añade equipo distinto al actual. Un complemento necesita un arma compatible.")
    end
-   empty:SetText(reason.."\n\n"..tr("1. Return to Compare. Add a different staff or a one-handed weapon and an off-hand.\n\n2. At auction, hover a listing and press a key bound to /alc add.\n\n3. Open /alc shop again. Prices are optional for scores.","1. Vuelve a Comparar. Añade otro bastón o un arma de una mano y un complemento.\n\n2. En subasta, apunta a una oferta y pulsa la tecla de la macro /alc add.\n\n3. Abre /alc shop. Los precios son opcionales."))
+   empty:SetText(reason.."\n\n"..tr("1. Return to Compare. Add gear for any supported slot.\n\n2. At auction, hover a listing and press a key bound to /alc add.\n\n3. Open /alc shop again. Prices are optional for scores.","1. Vuelve a Comparar. Añade equipo de cualquier ranura compatible.\n\n2. En subasta, apunta a una oferta y pulsa la tecla de la macro /alc add.\n\n3. Abre /alc shop. Los precios son opcionales."))
   end
-  score.caption:SetText((not byValue and "> " or "")..tr("Best score","Puntuación"))
+  score.caption:SetText((not byValue and "> " or "")..tr("Best gain","Mayor mejora"))
   value.caption:SetText((byValue and "> " or "")..tr("Up/Gold","Mej/Oro"))
   local pick=best
   if byValue then pick=deal end
   pages=math.max(1,math.ceil(#results/6))
   page=math.min(page,pages)
   pager:SetText(page.." / "..pages)
-  status:SetText(pending and tr("Waiting for equipped weapon scores.","Esperando datos del equipo.") or #items==0 and tr("Add weapons to Compare with /alc add first.","Primero añade armas con /alc add.") or
-   #results==0 and tr("No eligible set. Add a compatible weapon and check item data.","Sin conjunto válido. Añade un arma compatible y revisa los datos.") or
-   not pick and (byValue and tr("No priced upgrade. Check Prices.","Sin mejora con precio. Revisa Precios.") or tr("Keep equipped gear. No scored gain.","Conserva tu equipo. No hay mejora.")) or
-   tr("Gold highlights the recommended upgrade.","El dorado marca la mejora recomendada."))
+  prevButton:SetShown(pages>1)
+  nextButton:SetShown(pages>1)
+  pager:SetShown(pages>1)
+  local summary
+  if pending then summary=tr("Waiting for equipped scores.","Esperando datos del equipo.")
+  elseif #results==0 then summary=tr("Add gear or find upgrades at the Auction House.","Añade equipo o busca mejoras en subasta.")
+  elseif not best then summary=tr("Keep your gear. Nothing here scores higher.","Conserva tu equipo. Nada aquí lo mejora.")
+  elseif not pick then summary=tr("Upgrades found. Add prices to compare value.","Hay mejoras. Añade precios para comparar su valor.")
+  else summary=byValue and tr("Gold rows give the best gain per gold for each slot.","Dorado indica la mejor mejora por oro en cada ranura.") or tr("Gold rows give the biggest upgrade for each slot.","Dorado indica la mayor mejora por ranura.") end
+  status:SetText(summary)
+  if results~=lastRows or limit~=lastLimit then
+   picks,gain,spent=A.plan(results,limit,byValue)
+   lastRows,lastLimit=results,limit
+  end
+  if limit and #results>0 then
+   local approx=""
+   for v in pairs(picks) do if v.estimate then approx="~" end end
+   if gain>0 then
+    status:SetText((pending and tr("Partial ","Parcial ") or "")..tr("Plan ","Plan ")..approx..coins(spent).." / "..coins(limit).."    "..A.upgradeLabel(gain)..tr(" points"," puntos"))
+   elseif best and not pending then
+    status:SetText(tr("No priced upgrade fits your budget.","No hay mejoras con precio dentro del presupuesto."))
+   end
+  end
   for i,row in ipairs(lines) do
    local v=results[(page-1)*6+i]
    row.entry=v
    row:SetShown(v~=nil)
    if v then
-    local win=v==pick
+    local win=picks[v]
     row.bg:SetColorTexture(win and .29 or .12,win and .20 or .1,.07,1)
     row.name1:SetText(v.a.item.name)
-    row.name2:SetText(v.b and "+ "..v.b.item.name or A.handLabel(v.action))
-    row.nums[1]:SetText(string.format("%.2f",v.total))
-    row.nums[2]:SetText(A.upgradeLabel(v.gain))
-    row.nums[3]:SetText((v.estimate and v.cost and "~" or "")..gold(v.cost))
-    row.nums[4]:SetText(A.goldLabel(v.ratio))
+    row.name2:SetText(v.b and "+ "..v.b.item.name or (v.slot==16 and A.handLabel(v.action) or slotName(v.slot)))
+    row.change:SetText(v.gain==0 and tr("Same","Igual") or A.upgradeLabel(v.gain))
+    row.verdict:SetText(win and (limit and tr("In plan","En plan") or tr("Best pick","Mejor")) or
+     v.gain>0 and tr("Upgrade","Mejora") or v.gain<0 and tr("Worse","Peor") or "")
+    row.price:SetText((v.estimate and v.cost and "~" or "")..coins(v.cost))
    end
   end
-  help:SetText(tr("~ Group price. Verify buyouts. Use Prices for missing amounts or owned items. Only selected weapons and equipped hands are considered.","~ Precio de grupo. Verifica las ofertas. Edita importes en Precios. Solo se usan las armas seleccionadas y equipadas."))
+  help:SetText(tr("Hover for scores and value per gold. ~ means estimated price.","Pasa el cursor para ver puntos y valor por oro. ~ indica precio estimado."))
+  lastPage=page
  end
- f.open=function(data) db=data page=1 closeEditor() f:Show() redraw() end
+ f.open=function(data)
+  db=data page=1 closeEditor() f:Show() redraw()
+  if #extra==0 and A.loadedRows() then find() end
+ end
+ f.editing=function() return editor:IsShown() end
  f.update=redraw
- f:SetScript("OnHide",closeEditor)
+ f:SetScript("OnHide",function() A.stopSearch() lastRows,picks=nil,nil closeEditor() end)
  return f
 end

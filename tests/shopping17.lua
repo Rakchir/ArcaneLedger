@@ -115,7 +115,7 @@ local function click(s)
  error(s)
 end
 local es=A.spanish
-click(es and "Precios" or "Prices")
+click(es and "Precios / Tope" or "Prices / Budget")
 for _,v in ipairs(frames) do if rawget(v,"original") and v.link then v:SetText("1.2500") end end
 click(A.L("Apply"))
 res,best,deal=A.shopping(db,true)

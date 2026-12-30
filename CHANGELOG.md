@@ -1,3 +1,23 @@
+# 0.19.1 beta | Shop readability and discovery performance
+
+Show the recommendation first, simplify rows and move detailed numbers to hover. Reuse scores while refreshing prices. Add adaptive batches and /alc status metrics.
+
+# 0.19.0 beta | Gear discovery and score details
+
+Show stat contributions in Compare and Shop. Add up to eight session extras, /alc pin, /alc unpin, batched discovery for DaylightUI and Browse, and a second price page. Include English and Spanish instructions.
+
+# 0.18.1 beta | Shop performance
+
+Skip unchanged Shop redraws and candidate table allocation. Read equipped jewelry once per slot on rebuild. Update budget instructions and regression tests.
+
+# 0.18.0 beta | Gear shopping and budgets
+
+Expand Shop to all supported slots, compare paired rings and trinkets, and rank by gain or gain per gold. Add an optional session budget for combined upgrades. Retain 0.17.3 tooltip controls and diagnostics.
+
+# 0.17.3 beta | Tooltip controls and diagnostics
+
+Make /alc tips read-only. Add a recovery message, button help, /alc tiptest, equipped comparison scores, legacy event support alongside postcalls and bounded retries for delayed stats. Preserve character preferences.
+
 # 0.17.2 beta | Shop guidance and usable gear
 
 Add Guide > Shop, a direct planner guide button, empty-result explanations and bag eligibility checks. No changes to weights or auction hooks.

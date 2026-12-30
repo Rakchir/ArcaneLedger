@@ -290,10 +290,7 @@ for i=1,4 do
   GameTooltip:SetHyperlink(self.link)
   GameTooltip:AddLine(" ")
   if self.handAction then GameTooltip:AddLine(self.handAction,1,.82,0) end
-  GameTooltip:AddLine(L("Arcane Ledger  -  Scored stats"),1,.82,0)
-  for _,part in ipairs(self.parts or {}) do
-   GameTooltip:AddDoubleLine(L(part[1]).."  +"..part[2],string.format(L("%.2f points"),part[3]),1,1,1,.9,.76,1)
-  end
+  A.breakdown(GameTooltip,A.item(self.link))
   GameTooltip:Show()
  end)
  r:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -357,10 +354,10 @@ for _,r in ipairs(rows) do
  r:SetScript("OnClick",function(self) if GetCursorInfo()=="item" then fromCursor(self) else dismiss() end end)
 end
 button(F,L("Clear all"),409,528,78,function() db.links={} db.partners={} if A.dropQuote then A.dropQuote() end refresh() end)
-held=button(F,L("+ Add item"),16,528,137,function(self) fromCursor(self,true) end)
+held=button(F,L("+ Add item"),16,528,107,function(self) fromCursor(self,true) end)
 held:SetScript("OnReceiveDrag",function(self) fromCursor(self,false) end)
 local weightsUI=A.makeWeights(F,text,button,fill,function() refresh() end)
-button(F,L("Edit weights"),157,528,140,function()
+button(F,L("Edit weights"),127,528,120,function()
  dismiss()
  weightsUI.open(db)
 end)
@@ -515,11 +512,11 @@ local function showPlanner()
  planner.open(db)
  selectTab(4)
 end
-tab(4,tr("Weapon shopping","Compra de armas"),[[Interface\Icons\INV_Misc_Coin_01]],showPlanner)
+tab(4,tr("Gear shopping","Compra de equipo"),[[Interface\Icons\INV_Misc_Coin_01]],showPlanner)
 local function section(n,label,lines)
  local body=CreateFrame("Frame",nil,guide)
  body:SetAllPoints(guide)
- local key=button(guide,label,12+(n-1)*119,12,115,function() page(n) end)
+ local key=button(guide,label,({12,103,236,350,420})[n],12,({88,130,111,67,67})[n],function() page(n) end)
  sections[n]={body=body,key=key,label=label}
  local content=text(body,"GameFontHighlight",20,54,452)
  content:SetWordWrap(true)
@@ -546,8 +543,8 @@ buildPages=function()
   tr("3. With Compare open, you can also tap Alt over an item. Neither method buys anything.","3. Con Comparar abierto también puedes pulsar Alt sobre el objeto. Ningún método compra nada."),"",
   heading(tr("Compare both hands","Comparar ambas manos")),
   tr("Add a one-handed weapon and its off-hand in either order. They share the most recent compatible row. Add a staff to another row. Each X removes one item.","Añade un arma de una mano y su complemento en cualquier orden. Se unen en la última fila compatible. Añade un bastón en otra fila. Cada X quita un objeto."),"",
-  heading(tr("Weapon shopping   /alc shop","Compra de armas   /alc shop")),
-  tr("Rank sets by score or gain per gold. Prices accepts decimal gold. Enter 0 for owned items. Blank costs are unknown.","Ordena por puntos o mejora por oro. En Precios usa oro decimal, 0 para objetos propios y vacío si falta el precio."),"",
+  heading(tr("Gear shopping   /alc shop","Compra de equipo   /alc shop")),
+  tr("Rank gear by gain or value. Set a budget in Prices / Budget. Enter 0 for owned items. Blank costs are unknown.","Ordena por mejora o valor. En Precios / Tope usa oro decimal, 0 para objetos propios y vacío si falta el precio."),"",
   heading(tr("DaylightUI Buy and standard Browse","Comprar en DaylightUI y búsqueda clásica")),
   tr("Score is for one item. Upgrade is the change against equipped gear from that purchase. A dash means unavailable. Level and restrictions use your character.","Puntos mide un objeto. Mejora indica el cambio frente al equipo actual con esa compra. Una raya indica datos no disponibles. Se aplica tu nivel y restricciones."),
   tr("Up/Gold divides Upgrade by price in gold. +9 for 2g gives +4.50. Confirm the exact item and buyout.","Mej/Oro divide Mejora por el precio en oro. +9 por 2 de oro da +4,50. Verifica el objeto y el precio."),
@@ -560,13 +557,16 @@ buildPages=function()
  cmd("","Toggle window","Mostrar u ocultar")
  cmd("show","Open Compare","Abrir Comparar")
  cmd("add","Macro: add hovered gear, including auctions","Macro: añadir equipo bajo el cursor, incluso en subastas")
- cmd("shop","Weapon shopping planner","Plan de compra de armas")
+ cmd("pin","Toggle hovered gear in Shop","Fijar o quitar equipo en Compra")
+ cmd("unpin","Clear all Shop extras","Borrar extras de Compra")
+ cmd("shop","Gear shopping planner","Plan de compra de equipo")
  cmd("db","Browse base weights","Consultar pesos base")
  cmd("help","Open Guide","Abrir la guía")
  cmd("[item link]","Add linked gear","Añadir equipo enlazado")
  cmd("clear","Remove compared items","Vaciar comparación")
  cmd("reset","Clear items, center, use own class and first spec","Vaciar, centrar y usar clase propia y primera especialización")
- cmd("tips [on/off]","Toggle tooltip scores","Puntos en descripciones")
+ cmd("tips [on/off]","Show state or set tooltip scores","Ver estado o cambiar puntos")
+ cmd("tiptest","Hover gear, then check tooltip activity","Pasa el cursor sobre equipo y revisa la actividad")
  cmd("filter [on/off]","Toggle restriction warnings","Avisos de restricciones")
  cmd("ah","Auction integration status","Estado de subastas")
  cmd("status","Profile and diagnostics","Perfil y diagnóstico")
@@ -580,24 +580,43 @@ buildPages=function()
  commands[#commands+1]=tr("Brackets are optional arguments. Choose on or off. For an item, paste its actual link after /alc.","Los corchetes indican opciones. Elige on u off. Para añadir equipo, pega el enlace real después de /alc.")
  section(3,tr("Commands","Comandos"),commands)
  section(4,tr("Shop","Compra"),{
-  heading(tr("1. Select weapons in Compare","1. Elige armas en Comparar")),
+  heading(tr("1. Select gear in Compare","1. Elige equipo en Comparar")),
   tr("Use + Add item for usable gear. For auctions, bind a macro containing /alc add to a key. Hover an exact listing and press that key. Repeat for each item.","Usa + Añadir objeto o asigna la macro /alc add a una tecla. Pon el cursor sobre cada oferta exacta y pulsa la tecla."),"",
   heading(tr("2. Open the coin tab or type /alc shop","2. Abre la pestaña de monedas o usa /alc shop")),
-  tr("Shop uses your selection. It does not scan auctions or buy items. Try a staff or a one-handed weapon plus a compatible off-hand. Compare wands separately in Compare.","Compra usa tu selección. No busca ni compra objetos. Prueba un bastón o un arma de una mano con un complemento compatible. Usa Comparar para varitas."),"",
+  tr("Shop combines four Compare rows and eight extras. See Find for auction upgrades and pins. Hover results for stat details.","Combina cuatro filas y ocho extras. Consulta Buscar. Pasa el cursor sobre resultados para ver los atributos."),"",
   heading(tr("3. Read the result","3. Lee el resultado")),
-  tr("Best score ranks both hands. Gain is relative to equipped gear. A blade worth 29.60 plus a rod worth 2.40 scores 32.00, a gain of 1.20 over a 30.80 staff.","Puntuación ordena ambas manos. Mejora compara con tu equipo. Una espada de 29,60 y un complemento de 2,40 suman 32,00 y mejoran en 1,20 un bastón de 30,80."),"",
+  tr("Same means no gain. Green adds points and red loses points. Gold highlights the best pick per slot or items in your budget plan. Hover for scores and gain per gold.","Igual indica empate. Verde suma y rojo resta. Dorado marca la mejor opción por ranura o el plan. Pasa el cursor para ver puntos y mejora por oro."),"",
   heading(tr("4. Compare prices","4. Compara precios")),
-  tr("In Prices, enter gold per item. Use 0 for owned items or leave unknown prices blank. Apply, then choose Up/Gold. A gain of 1.20 for 2 gold gives 0.60 per gold. Verify ~ estimates before buying.","En Precios introduce oro por objeto. Usa 0 si ya lo tienes o deja vacío si lo desconoces. Pulsa Aplicar y Mej/Oro. Una mejora de 1,20 por 2 de oro da 0,60 por oro. Verifica los precios con ~.")
+  tr("Prices / Budget: enter gold per item (0 = owned, blank = unknown). Set a cap and click Apply. Gold rows maximize total gain within the cap. Unknown costs are excluded. Verify ~ estimates.","En Precios / Tope indica oro (0 si lo tienes, vacío si no sabes). Fija un tope y pulsa Aplicar. Las filas doradas maximizan la mejora total. Se excluyen costes desconocidos. Verifica importes con ~."),"",
+  heading(tr("5. Check the plan","5. Revisa el plan")),
+  tr("Up/Gold changes the order, not the budget picks. Check every page. A cap of 0 allows only owned gear. Clear the cap and Apply for per-slot picks. Reload clears prices and budget.","Mej/Oro cambia el orden y mantiene el plan. Revisa todas las páginas. Tope 0 solo admite equipo propio. Borra el tope y pulsa Aplicar para elegir por ranura. Al recargar se borran precios y tope.")
+ })
+ section(5,tr("Find","Buscar"),{
+  heading(tr("1. Search the Auction House","1. Busca en la subasta")),
+  tr("Search for gear in Buy or Browse. Leave results open and type /alc shop. With no extras, Shop checks loaded rows automatically. It never searches or buys for you.","Busca equipo en Comprar o Buscar. Con la lista abierta usa /alc shop. Sin extras se revisan las filas cargadas. No se hacen consultas ni compras."),"",
+  heading(tr("2. Refresh suggestions","2. Actualiza sugerencias")),
+  tr("Choose Best gain or Up/Gold, then Find upgrades. Up to eight positive individual upgrades replace earlier suggestions and their prices. Pins stay. Verify ~ estimates. Retry after items load. /alc status shows scan activity.","Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras. Se sustituyen sugerencias y precios por hasta ocho mejoras individuales. Se conservan los fijos. Verifica ~ y repite si faltan datos. /alc status muestra la actividad."),"",
+  heading(tr("3. Keep gear between searches","3. Conserva objetos")),
+  tr("Bind /alc pin to a key and hover gear. Press once to pin, again to remove. Pin both hands to test a pair. /alc unpin clears extras only. Reload clears extras. Use the page button in Prices / Budget for items 9–16.","Asigna /alc pin a una tecla. Apunta al objeto y pulsa para fijar o quitar. Fija ambas manos para evaluar parejas. /alc unpin borra extras. Recargar también. En Precios / Tope cambia de página para ver 9–16."),"",
+  heading(tr("4. Understand the score","4. Comprende los puntos")),
+  tr("Hover a Compare item or Shop result. Each stat shows amount × weight and points. Zero weight adds nothing. Gain compares the resulting setup with equipped gear.","En Comparar o Compra, apunta a un objeto. Verás cantidad × peso y puntos. Peso cero no suma. Mejora compara el conjunto con tu equipo.")
  })
  button(guide,tr("Back to comparison","Volver a comparar"),134,497,224,compare)
 end
 selectTab(1)
 
 F:SetScript("OnHide",function() compare() weightsUI.close() end)
-local toggle=button(F,"",302,528,104,function(self)
- db.tooltip=db.tooltip==false
- self.caption:SetText(A.toggleText(db))
+local toggle=button(F,"",251,528,154,function(self)
+ A.setTips(db,db.tooltip==false)
 end)
+toggle:SetScript("OnEnter",function(self)
+ GameTooltip:SetOwner(self,"ANCHOR_TOP")
+ GameTooltip:SetText(A.toggleText(db))
+ GameTooltip:AddLine(tr("Click to change item scores in tooltips for this character.","Pulsa para cambiar los puntos en descripciones de este personaje."),1,1,1,true)
+ GameTooltip:AddLine("/alc tips on   /alc tips off",1,.82,0)
+ GameTooltip:Show()
+end)
+toggle:SetScript("OnLeave",function() GameTooltip:Hide() end)
 A.syncToggle=function(state) toggle.caption:SetText(A.toggleText(state)) end
 -- Keep one primary link per row. Off-hands stay attached across removals and reloads.
 local function joinHands(link,last)
@@ -652,6 +671,7 @@ local function pairView(row,index)
   part:SetScript("OnEnter",function(self)
    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
    GameTooltip:SetHyperlink(self.itemLink)
+   A.breakdown(GameTooltip,A.item(self.itemLink))
    GameTooltip:Show()
   end)
   part:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -864,6 +884,32 @@ return function(msg)
  if not A.classes[db.class].specs[db.spec] then db.spec=1 end
  if (msg=="shop" or msg=="add" or msg=="db" or msg=="help") and weightsUI.visible() then
   print(tr("Arcane Ledger: Apply or cancel your edits first.","Arcane Ledger: Primero aplica o cancela los cambios."))
+  return
+ end
+ if msg=="pin" or msg=="unpin" then
+  if planner and planner:IsShown() and planner.editing() then
+   print(tr("Apply or cancel prices first.","Aplica o cancela los precios primero."))
+   return
+  end
+  local message
+  if msg=="unpin" then
+   A.clearExtras(db)
+   message=tr("Shop extras cleared.","Extras eliminados.")
+  else
+   local link
+   if GameTooltip and GameTooltip:IsShown() and GameTooltip.GetItem then link=select(2,GameTooltip:GetItem()) end
+   local result=A.pin(db,link)
+   local messages={
+    hover=tr("Hover gear and press the /alc pin macro.","Apunta al equipo y pulsa la macro /alc pin."),
+    gear=tr("Check gear or retry after it loads.","Revisa el equipo o espera a que cargue."),
+    compare=tr("Already in Compare.","Ya está en Comparar."),
+    removed=tr("Pin removed.","Objeto retirado."),
+    full=tr("Eight pins. Remove one with /alc pin.","Ocho fijos. Quita uno con /alc pin."),
+    pinned=tr("Pinned to Shop.","Fijado en Compra.")}
+   message=messages[result]
+  end
+  print("Arcane Ledger: "..message.."  "..A.extraCount().."/8")
+  if planner and planner:IsShown() then planner.update() end
   return
  end
  if msg=="add" then

@@ -1,4 +1,4 @@
-Use /alc status to check version 0.17.2. Open the standard Auction House.
+Use /alc status to check version 0.19.1. Open the standard Auction House.
 Browse equipment. Check Score against the tooltip and click twice to test both directions.
 Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
 Change category during sorting. Check that old scores disappear. Close and reopen Browse.
@@ -80,3 +80,13 @@ pairs. A wand mixed with staves must suppress the overall winner.
 0.17.1 | Check /alc status before and after rejecting a fifth staff with /alc add. Quote count must stay fixed. Switch planner sorts repeatedly, check hits, then edit a price and verify the new cost. Swap equipment and verify gains refresh.
 
 0.17.2 | Guide > Shop explains /alc add and /alc shop. Check blocked and high-level bag gear is hidden. Try wands alone, then a different staff and a main/off-hand pair. Verify Prices and Up/Gold.
+
+0.17.3 | Run /alc tips twice. Confirm no change. Disable via button and check recovery message. Reload and re-enable. Check /alc tiptest before and after hovering gear. Check both equipped panels with a staff, chat links, rapid hover changes and DaylightUI on/off.
+
+0.18.0 | Mix a wand, chest and two rings. Check both ring baselines. In Prices / Budget test blank, zero, an exact spending limit and an invalid amount. Switch sort and verify the same plan. Confirm unknown prices are excluded from the budget. Test /alc tips and /alc tiptest.
+
+0.18.1 | Test Shop pagination, changing and canceling prices, switching sort, reloading and equipping replacements. Verify updated gains and budget picks after every change. Check /alc status for cache hits.
+
+0.19.0 | Compare stat totals with both hands and Shop. Test native Browse and DaylightUI Buy separately. Open Shop with loaded gear, change sort, refresh Find, test a changed search mid-scan, duplicate prices, missing items, pinned pairs, all 16 price fields, budget edits and /alc unpin. Confirm no extra searches or purchases.
+
+0.19.1 | Check ties, losses, pairs, unknown prices, budget and value sorting. Hover for totals and gain per gold. Verify one-page navigation is hidden. Scan twice, change price, swap equipment and run /alc status after each scan.

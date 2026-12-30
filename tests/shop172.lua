@@ -124,14 +124,14 @@ assert(find(es and "> Compra" or "> Shop"))
 A.open("clear")
 A.open(wand)
 A.open("shop")
-assert(find(es and "Sin armas" or "No hand weapons").shown)
+assert(#A.shopping(db,false)==1 and A.shopping(db,false)[1].slot==18)
 A.open("clear")
 A.open(other)
 local upgrade=A.upgrade
 A.upgrade=function() return nil,true end
 A.flush()
 A.open("shop")
-assert(find(es and "Falta la puntuación" or "Equipped weapon score").shown)
+assert(find(es and "Falta la puntuación" or "Equipped score").shown)
 A.upgrade=upgrade
 A.redraw()
 assert(#A.shopping(db,false)==1)
@@ -151,3 +151,13 @@ local seen={}
 for _,v in ipairs(frames) do if rawget(v,"pickerIcon") and v.shown then seen[v.caption.value]=true end end
 assert(seen[wand] and seen[staff] and not seen[sword] and not seen[rod] and not seen[other])
 print("Shop and picker passed")
+local btn=find(A.toggleText(db)).parent
+btn.scripts.OnEnter(btn)
+btn.scripts.OnLeave(btn)
+btn.scripts.OnClick(btn)
+assert(db.tooltip==false and btn.caption.value==A.toggleText(db))
+SlashCmdList.ARCANELEDGER("tips")
+assert(db.tooltip==false)
+SlashCmdList.ARCANELEDGER("tips on")
+assert(db.tooltip and btn.caption.value==A.toggleText(db))
+print("Button OK")

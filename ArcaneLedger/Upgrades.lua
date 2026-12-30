@@ -1,8 +1,15 @@
 local _,A=...
 local function tr(en,es) if A.spanish then return es end return en end
 function A.toggleText(db)
- if db.tooltip==false then return tr("Tips: off","Info: no") end
- return tr("Tips: on","Info: sí")
+ if db.tooltip==false then return tr("|cffff7575Tooltip scores: OFF|r","|cffff7575Puntos: NO|r") end
+ return tr("|cff71ff86Tooltip scores: ON|r","|cff71ff86Puntos: SÍ|r")
+end
+function A.setTips(db,on)
+ db.tooltip=on
+ if A.syncToggle then A.syncToggle(db) end
+ local note=on and tr("Tooltip scores enabled.","Puntos en descripciones activados.") or
+  tr("Tooltip scores disabled. Type /alc tips on to restore them.","Puntos en descripciones desactivados. Usa /alc tips on para recuperarlos.")
+ print("|cffffd100Arcane Ledger|r "..note)
 end
 local targets={
  INVTYPE_HEAD={1},INVTYPE_NECK={2},INVTYPE_SHOULDER={3},INVTYPE_CHEST={5},INVTYPE_ROBE={5},
@@ -29,7 +36,7 @@ local function summary(tip,link)
  local loc=location(link)
  if loc and not targets[loc] then return end
  local new=A.item(link)
- if not new or not next(new.stats) then return end
+ if not new or not next(new.stats) then return "missing" end
  loc=new.slot
  local slots=targets[loc]
  if not slots then return end
@@ -43,6 +50,7 @@ local function summary(tip,link)
  local points=A.points(new,w)
  tip:AddLine("Arcane Ledger  -  "..A.activeName,1,.82,0)
  tip:AddDoubleLine(tr("Item score","Puntos del objeto"),string.format("%.2f",points).."  ("..levelText(new)..")",1,1,1,1,.82,0)
+ if tip~=GameTooltip and tip~=ItemRefTooltip then return end
  local equipped,changes,levelChanges={},{},{}
  local diff=tr("Score difference","Diferencia de puntos")
  local levelDiff=tr("Item level difference","Diferencia de nivel")
@@ -87,8 +95,15 @@ local function summary(tip,link)
 end
 local busy=false
 local seen=setmetatable({},{__mode="k"})
-local function annotate(tip,data)
- if busy or (tip~=GameTooltip and tip~=ItemRefTooltip) or not tip then return end
+local pending={}
+local calls,shown,retries,last=0,0,0,"-"
+local function supported(t)
+ return t and (t==GameTooltip or t==ItemRefTooltip or t==ShoppingTooltip1 or t==ShoppingTooltip2
+  or t==ItemRefShoppingTooltip1 or t==ItemRefShoppingTooltip2)
+end
+local function clear(tip) seen[tip]=nil pending[tip]=nil end
+local function annotate(tip,data,source,attempt)
+ if busy or not supported(tip) then return end
  if ArcaneLedgerCharacter and ArcaneLedgerCharacter.tooltip==false then return end
  busy=true
  local ok,err=pcall(function()
@@ -96,25 +111,60 @@ local function annotate(tip,data)
   if not link and tip.GetItem then link=select(2,tip:GetItem()) end
   if not link then return end
   local mark=seen[tip]
-  if mark and mark.link==link and tip:NumLines()>=mark.lines then return end
   local before=tip:NumLines()
-  summary(tip,link)
+  if mark and mark.link==link and before>=mark.lines then return end
+  local active=pending[tip]
+  if active and active.link==link then return end
+  pending[tip]=nil
+  calls=calls+1
+  local state=summary(tip,link)
   if tip:NumLines()>before then
    seen[tip]={link=link,lines=tip:NumLines()}
-   if A.hookMode=="legacy" then tip:Show() end
+   shown=shown+1
+   last=source
+   if source~="postcall" then tip:Show() end
+  elseif state=="missing" and attempt<2 and C_Timer and C_Timer.After and tip.GetItem and tip.IsShown then
+   -- A tooltip can be recycled before item stats arrive. Require the same live link.
+   local token={link=link}
+   pending[tip]=token
+   C_Timer.After(attempt==0 and .2 or .6,function()
+    if pending[tip]~=token then return end
+    pending[tip]=nil
+    if not tip:IsShown() then return end
+    local valid,_,current=pcall(tip.GetItem,tip)
+    if valid and current==link then
+     retries=retries+1
+     annotate(tip,nil,"retry",attempt+1)
+    end
+   end)
   end
  end)
  busy=false
  if not ok then A.tipError=tostring(err) end
 end
-local function clear(tip) seen[tip]=nil end
+function A.tipReport()
+ return string.format(tr("Tooltip checks %d, scores %d, retries %d, last %s","Consultas %d, puntos mostrados %d, reintentos %d, último %s"),calls,shown,retries,last)
+end
+local function post(tip,data) annotate(tip,data,"postcall",0) end
+local function legacy(tip) annotate(tip,nil,"legacy",0) end
 local function enable()
  local modern=TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
- if modern and pcall(TooltipDataProcessor.AddTooltipPostCall,modern,annotate) then A.hookMode="postcall" end
- for _,tip in ipairs({GameTooltip,ItemRefTooltip}) do
-  pcall(tip.HookScript,tip,"OnTooltipCleared",clear)
-  pcall(tip.HookScript,tip,"OnHide",clear)
-  if A.hookMode~="postcall" and pcall(tip.HookScript,tip,"OnTooltipSetItem",annotate) then A.hookMode="legacy" end
+ if modern and pcall(TooltipDataProcessor.AddTooltipPostCall,modern,post) then A.hookMode="postcall" end
+ for _,name in ipairs({"GameTooltip","ItemRefTooltip","ShoppingTooltip1","ShoppingTooltip2","ItemRefShoppingTooltip1","ItemRefShoppingTooltip2"}) do
+  local tip=_G[name]
+  if tip and tip.HookScript then
+   pcall(tip.HookScript,tip,"OnTooltipCleared",clear)
+   pcall(tip.HookScript,tip,"OnHide",clear)
+   -- Some clients register postcalls but dispatch only the older event for certain frames.
+   local ok,registered=pcall(function()
+    if tip.HasScript and not tip:HasScript("OnTooltipSetItem") then return false end
+    tip:HookScript("OnTooltipSetItem",legacy)
+    return true
+   end)
+   if ok and registered then
+    A.hookMode=A.hookMode or "legacy"
+   end
+  end
  end
  if not A.hookMode then A.tipError=tr("No compatible tooltip hook.","No se puede activar la comparación automática.") end
 end

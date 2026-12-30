@@ -1,15 +1,19 @@
 local _, A = ...
 local L=A.L
-local prefix="|cffffd100Arcane Ledger 0.17.2|r"
+local prefix="|cffffd100Arcane Ledger 0.19.1|r"
 local lastError
 local function command(msg)
  msg=(msg or ""):match("^%s*(.-)%s*$")
  if A.detectCommand and A.detectCommand(msg) then return end
- if msg=="tips" or msg=="tips on" or msg=="tips off" then
+ if msg=="tips" or msg=="tiptest" or msg=="tips on" or msg=="tips off" then
   local db=A.character()
-  db.tooltip=msg=="tips on" or (msg=="tips" and db.tooltip==false)
-  if A.syncToggle then A.syncToggle(db) end
-  print(prefix.." "..A.toggleText(db))
+  if msg=="tips on" or msg=="tips off" then A.setTips(db,msg=="tips on") return end
+  print(prefix.." "..A.toggleText(db).." /alc tips on  /alc tips off")
+  if msg=="tiptest" then
+   print(prefix.." "..(A.hookMode or "-").." / "..A.tipReport())
+   if A.tipError then print(prefix.." "..A.tipError) end
+   print(A.spanish and "Pasa el cursor sobre equipo con atributos y repite /alc tiptest." or "Hover gear with stats, then repeat /alc tiptest.")
+  end
   return
  end
  if msg=="filter" or msg=="filter on" or msg=="filter off" then
@@ -38,6 +42,8 @@ local function command(msg)
   if A.character and A.toggleText then
    print(prefix.." "..A.toggleText(A.character()).." / "..(A.hookMode or "-").." / "..A.metrics.reads..(A.spanish and " lecturas, " or " reads, ")..A.metrics.hits..(A.spanish and " aciertos de caché" or " cache hits"))
   end
+  if A.tipReport then print(prefix.." "..A.tipReport()) end
+  if A.discoveryReport then print(prefix.." "..A.discoveryReport()) end
   if A.plannerStats then
    local n,h,b=A.plannerStats()
    print(prefix..string.format(A.spanish and " Plan de compra: %d precios, %d aciertos, %d cálculos" or " Planner: %d quotes, %d cache hits, %d builds",n,h,b))

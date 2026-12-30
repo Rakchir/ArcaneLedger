@@ -104,3 +104,14 @@ function A.score(stats,weights)
  table.sort(parts,function(x,y) if x[3]==y[3] then return x[1]<y[1] end return x[3]>y[3] end)
  return math.floor(total*100+0.5)/100,parts
 end
+
+-- Compute contributions on hover using the same active profile as the score.
+function A.breakdown(tip,item)
+ if not (item and A.activeWeights and next(item.stats)) then return end
+ local total,parts=A.score(item.stats,A.activeWeights)
+ tip:AddDoubleLine(A.spanish and "Atributos × peso" or "Stat × weight",string.format("%.2f",total),1,.82,0,1,.82,0)
+ for _,p in ipairs(parts) do
+  tip:AddDoubleLine(string.format("%s  %g × %g",A.L(p[1]),p[2],A.activeWeights[p[1]] or 0),
+   string.format("%+.2f",p[3]),1,1,1,.8,.85,1)
+ end
+end

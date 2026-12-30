@@ -1,6 +1,6 @@
 # Arcane Ledger
 
-Gear comparison and Auction House upgrades for WoW Forever. Version 0.17.2 beta, interface 16001.
+Gear comparison and Auction House upgrades for WoW Forever. Version 0.19.1 beta, interface 16001.
 
 [Research paper, calculations and data](https://github.com/Rakchir/ArcaneLedger-DataBase)
 
@@ -11,10 +11,21 @@ This beta compares supported main-hand and off-hand arrangements, including two-
 [English guide](ArcaneLedger/README.txt) · [Guía en español](ArcaneLedger/LEEME.txt) · [Test plan](ArcaneLedger/TESTING.txt)
 
 
-## Weapon shopping
+## Upgrade discovery
+Leave an equipment search open in DaylightUI Buy or standard Browse. Open `/alc shop` with no extras to check loaded results. Choose Best gain or Up/Gold and click Find upgrades to refresh. No searches, bids or purchases are sent. The shortlist keeps up to eight extras alongside four comparison rows. Hover Compare or Shop entries for amount × active weight and points.
 
-Use the macro `/alc add` over an exact listing. Open `/alc shop` to rank selected weapons and compatible pairs by total score or gain per gold. The planner does not place orders. Prices are local to your session. Use **Prices** to enter decimal gold, 0 for owned gear or blank for unknown. A tilde marks a group estimate. Verify the exact buyout and proficiency requirements.
+Bind `/alc pin` to a key to toggle the hovered item. Pins survive Find. Earlier automatic suggestions and their prices are replaced. Pin both items for a combination that would not improve individually. `/alc unpin` clears extras. Reload ends the session. Prices / Budget has a second page for items 9–16. The budget covers this shortlist, not the entire auction house. Verify group estimates, unique restrictions and variants. See Guide → Find.
+
+## Gear shopping
+
+Use the macro `/alc add` over an exact listing. Open `/alc shop` to rank selected equipment and compatible pairs by gain or gain per gold. The planner does not place orders. Prices are local to your session. Use **Prices / Budget** to enter decimal gold, 0 for owned gear or blank for unknown. A tilde marks a group estimate. Verify the exact buyout and proficiency requirements.
 
 [Release notes](CHANGELOG.md) · [Research](https://rakchir.github.io/ArcaneLedger-DataBase/) · [Report an issue](https://github.com/Rakchir/ArcaneLedger/issues)
 
-Open Guide > Shop for step-by-step instructions. Compare wands separately.
+Open Guide > Shop for step-by-step instructions. Mix armor, rings, trinkets, weapons and wands. Blank budget highlights per-slot upgrades. Set a gold cap to maximize combined gain across selected rows with known prices. Ties favor lower spend.
+
+Use /alc tips to check state, /alc tips on or off to change it, and /alc tiptest before and after hovering equipment.
+
+Use Apply to save the budget until reload. Review all pages for gold picks. Run texlua tests/perf181.lua enUS from the repository root for offline planner benchmarks.
+
+Shop shows change versus equipped gear and cost. Hover for totals and points per gold. Use /alc status for scan diagnostics.

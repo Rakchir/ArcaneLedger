@@ -126,11 +126,8 @@ local function adapt()
  return true
 end
 local memo=setmetatable({},{__mode="k"})
-local function read(row)
- local old=memo[row]
- if old and old.gen==state.gen and old.rev==A.itemRevision and old.itemLink==row.itemLink and old.weights==A.activeWeights and old.key==row.key and old.link==row.link then
-  return old.score,old.warning,old.delta
- end
+local revision,internal=0,false
+local function resolve(row)
  local link=row.link
  if not link and row.kind=="line" then
   if row.key and ns.Items.RealLinkOf then link=ns.Items.RealLinkOf(row.key) end
@@ -139,6 +136,26 @@ local function read(row)
    link=ns.Items.RowLink(row)
   end
  end
+ return link or row.itemLink
+end
+function A.daylightRows()
+ if not (bp.page and bp.page:IsVisible() and mode=="gear" and state.rows) then return end
+ local rows,gen,rev=state.rows,state.gen,revision
+ local count=#rows
+ return {count=count,valid=function()
+  return bp.page and bp.page:IsVisible() and mode=="gear" and state.rows==rows and state.gen==gen and revision==rev and #rows==count
+ end,get=function(i)
+  local row=rows[i]
+  if not row or row.gone or (row.kind~="line" and row.kind~="step") then return end
+  return resolve(row),row.unit,row.kind~="step"
+ end}
+end
+local function read(row)
+ local old=memo[row]
+ if old and old.gen==state.gen and old.rev==A.itemRevision and old.itemLink==row.itemLink and old.weights==A.activeWeights and old.key==row.key and old.link==row.link then
+  return old.score,old.warning,old.delta
+ end
+ local link=resolve(row)
  if not link then return end
  local score,warning,delta,pending=A.auctionScore(link)
  if not pending and (score or warning) then memo[row]={resolved=link,gen=state.gen,delta=delta,warning=warning,rev=A.itemRevision,itemLink=row.itemLink,score=score,weights=A.activeWeights,key=row.key,link=row.link} end
@@ -205,7 +222,6 @@ local function wrap(fill)
   paint(button,row,cols)
  end
 end
-local revision,internal=0,false
 local function refresh()
  if internal then return end
  local changed=adapt()
