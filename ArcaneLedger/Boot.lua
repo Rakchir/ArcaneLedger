@@ -1,10 +1,26 @@
 local _, A = ...
 local L=A.L
-local prefix="|cffffd100Arcane Ledger 0.19.1|r"
+local prefix="|cffffd100Arcane Ledger 0.20.1|r"
 local lastError
+function A.detailsText(db)
+ if A.spanish then return db.statDetails and "Desglose activado" or "Desglose desactivado" end
+ return db.statDetails and "Stat details on" or "Stat details off"
+end
+function A.setDetails(db,value)
+ db.statDetails=value==true
+ db.detailsOffered=true
+ if A.syncDetails then A.syncDetails() end
+ print(prefix.." "..A.detailsText(db))
+end
 local function command(msg)
  msg=(msg or ""):match("^%s*(.-)%s*$")
  if A.detectCommand and A.detectCommand(msg) then return end
+ if msg=="details" or msg=="details on" or msg=="details off" then
+  local db=A.character()
+  if msg=="details" then print(prefix.." "..A.detailsText(db).."  /alc details on   /alc details off")
+  else A.setDetails(db,msg=="details on") end
+  return
+ end
  if msg=="tips" or msg=="tiptest" or msg=="tips on" or msg=="tips off" then
   local db=A.character()
   if msg=="tips on" or msg=="tips off" then A.setTips(db,msg=="tips on") return end
@@ -43,6 +59,7 @@ local function command(msg)
    print(prefix.." "..A.toggleText(A.character()).." / "..(A.hookMode or "-").." / "..A.metrics.reads..(A.spanish and " lecturas, " or " reads, ")..A.metrics.hits..(A.spanish and " aciertos de caché" or " cache hits"))
   end
   if A.tipReport then print(prefix.." "..A.tipReport()) end
+  print(prefix.." "..A.detailsText(A.character()))
   if A.discoveryReport then print(prefix.." "..A.discoveryReport()) end
   if A.plannerStats then
    local n,h,b=A.plannerStats()

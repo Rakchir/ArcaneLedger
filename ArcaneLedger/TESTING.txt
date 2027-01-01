@@ -1,4 +1,4 @@
-Use /alc status to check version 0.19.1. Open the standard Auction House.
+Use /alc status to check version 0.20.1. Open the standard Auction House.
 Browse equipment. Check Score against the tooltip and click twice to test both directions.
 Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
 Change category during sorting. Check that old scores disappear. Close and reopen Browse.
@@ -90,3 +90,7 @@ pairs. A wand mixed with staves must suppress the overall winner.
 0.19.0 | Compare stat totals with both hands and Shop. Test native Browse and DaylightUI Buy separately. Open Shop with loaded gear, change sort, refresh Find, test a changed search mid-scan, duplicate prices, missing items, pinned pairs, all 16 price fields, budget edits and /alc unpin. Confirm no extra searches or purchases.
 
 0.19.1 | Check ties, losses, pairs, unknown prices, budget and value sorting. Hover for totals and gain per gold. Verify one-page navigation is hidden. Scan twice, change price, swap equipment and run /alc status after each scan.
+
+0.20.0 | Test first open, opt in, decline, close, reopen, reload and /alc details independently of /alc tips. Find a main/off-hand upgrade where neither single item beats a staff. Test pinned complements, affordable and slot filters, pairing restrictions and advice in both locales.
+
+0.20.1 | Search twice with changed prices, close and reopen the auction house, verify both hands and dual-wield pairs. Reset all three filters and check budget and pins stay intact.

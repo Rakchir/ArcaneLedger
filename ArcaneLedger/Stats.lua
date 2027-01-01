@@ -107,6 +107,7 @@ end
 
 -- Compute contributions on hover using the same active profile as the score.
 function A.breakdown(tip,item)
+ if not ArcaneLedgerCharacter or ArcaneLedgerCharacter.statDetails~=true then return end
  if not (item and A.activeWeights and next(item.stats)) then return end
  local total,parts=A.score(item.stats,A.activeWeights)
  tip:AddDoubleLine(A.spanish and "Atributos × peso" or "Stat × weight",string.format("%.2f",total),1,.82,0,1,.82,0)

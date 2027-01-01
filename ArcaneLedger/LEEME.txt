@@ -1,4 +1,4 @@
-Arcane Ledger 0.19.1 beta
+Arcane Ledger 0.20.1 beta
 Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
 La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
 Elige el perfil con /alc. Abre la ventana estándar de subastas.
@@ -40,8 +40,14 @@ En Precios / Tope, fija un presupuesto en oro para maximizar la mejora total con
 0.18.1 | Guía > Compra explica el tope. Usa Precios / Tope y pulsa Aplicar. Busca filas doradas en todas las páginas. Mej/Oro reordena el plan. Borra el tope y pulsa Aplicar para elegir por ranura. Al recargar se borran precios y tope. Usa /alc status para consultar la caché.
 
 0.19.0 | Buscar mejoras
-En Comparar o Compra, pasa el cursor sobre cada pieza para ver cantidad × peso y puntos. El total individual puede diferir del conjunto.
-Busca equipo en DaylightUI o la subasta clásica y abre /alc shop sin extras. Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras para actualizar. Solo se detectan mejoras individuales positivas de las filas cargadas. Se reemplazan sugerencias y precios, manteniendo los fijos. Comprueba estimaciones (~) y variantes. No hay consultas ni compras automáticas.
+Activa /alc details on y pasa el cursor sobre cada pieza para ver cantidad × peso y puntos. El total individual puede diferir del conjunto.
+Busca equipo en DaylightUI o la subasta clásica y abre /alc shop sin extras. Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras para actualizar. Se detectan mejoras individuales y parejas de armas compatibles de las filas cargadas. Se reemplazan sugerencias y precios, manteniendo los fijos. Comprueba estimaciones (~) y variantes. No hay consultas ni compras automáticas.
 Asigna /alc pin a una tecla. Apunta a un objeto y pulsa para fijar o quitar. Fija ambas manos para comparar parejas. /alc unpin borra solo extras. Recargar o borrar todo también los quita. Cuatro filas más ocho extras permiten 12 objetos individuales o hasta 16 con parejas. En Precios / Tope cambia de página y pulsa Aplicar. El presupuesto cubre la selección. Consulta Guía > Buscar.
 
 0.19.1 | Compra muestra objeto, cambio y precio en oro, plata y cobre. Igual indica empate. Pasa el cursor para ver puntos y mejora por oro. ~ indica estimación. /alc status muestra filas, resultados reutilizados, lotes y tiempo máximo si se puede medir. Los precios se revisan en cada búsqueda.
+
+0.20.0 | El desglose comienza desactivado. Se ofrece una vez por personaje. Cerrar conserva el ajuste inicial. Cámbialo en Guía o usa /alc details on u off. /alc details muestra el estado. /alc tips controla los puntos básicos por separado.
+Buscar compara hasta ocho candidatos por mano según puntos, además de fijos y objetos de Comparar. Puede omitir opciones más baratas. Fija un arma para combinar búsquedas. Comprueba precio y requisitos.
+Filtra por mejoras, tope o ranura. Define el tope primero. Pulsa otra vez para quitar filtros y recorre las ranuras hasta ver Todas. Se recalcula el plan entre las opciones filtradas. Pasa el cursor sobre la fila para ver el motivo.
+
+0.20.1 | Quitar filtros conserva el tope. Pulsa Buscar mejoras de nuevo para revisar todas las subastas cargadas. Se reutilizan los puntos de armas y se actualizan los precios.

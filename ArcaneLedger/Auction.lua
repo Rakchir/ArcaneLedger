@@ -430,6 +430,7 @@ f:SetScript("OnEvent",function(_,event)
   if not timer then timer=C_Timer.NewTicker(.15,tick) end
   tick()
  else
+  if A.releaseDiscoveryCache then A.releaseDiscoveryCache() end
   if timer then timer:Cancel() timer=nil end
   clear()
  end
