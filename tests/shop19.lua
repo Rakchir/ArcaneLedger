@@ -118,6 +118,7 @@ A.open("pin")
 assert(A.extraCount()==0)
 local lines={}
 local tip={AddDoubleLine=function(_,k,v) lines[k]=v end}
+A.setDetails(db,true)
 A.breakdown(tip,records[sword])
 local found=false
 for k,v in pairs(lines) do if k:find("2 × 0.8",1,true) and v=="+1.60" then found=true end end

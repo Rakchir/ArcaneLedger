@@ -1,3 +1,11 @@
+# 0.20.1 beta
+
+Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices. Skip mirrored weapon pairs during discovery and release the discovery cache on auction close.
+
+# 0.20.0 beta | Optional details and weapon pairs
+
+Offer stat contributions once per character, default off. Add bounded pair discovery, filters, buying guidance and smaller timed batches. Update both languages.
+
 # 0.19.1 beta | Shop readability and discovery performance
 
 Show the recommendation first, simplify rows and move detailed numbers to hover. Reuse scores while refreshing prices. Add adaptive batches and /alc status metrics.

@@ -1,4 +1,4 @@
-Arcane Ledger 0.19.1 beta
+Arcane Ledger 0.20.1 beta
 Open /alc for Classic comparison. Use the right-side armor and scroll tabs to switch between Compare and Guide. /alc help opens the guide. Finish weight edits with Apply or Cancel before switching. Gold ranks resulting totals for weapon sets and individual scores for other gear. Signed weapon values show the change across both hands. Auction styling stays native.
 Calibration uses the active level band over character edits over presets. Explicit target edits, including zero, win. Use /alc calibration to see the math.
 Select your profile in /alc. In DaylightUI Auction House 3.0.2, open Buy and browse equipment. Score, Upgrade and Up/Gold appear between Item and Lvl. Standard Browse is also supported.
@@ -44,8 +44,15 @@ Optional session budget in gold. Blank restores per-slot picks. With a cap, gold
 0.18.1 | Guide > Shop explains the budget. Choose Prices / Budget, enter prices and a cap, then Apply. Check all pages for gold rows. Up/Gold reorders the plan. Clear the cap and Apply to restore per-slot picks. Reload clears prices and budget. Use /alc status to check planner cache activity.
 
 0.19.0 | Shop discovery
-Hover a Compare item, either hand or a Shop result for stat amount × active weight and contribution. Item totals may differ from the resulting set score.
-Search gear in DaylightUI Buy or native Browse. Open /alc shop with no extras to discover upgrades from loaded results. Select Best gain or Up/Gold and click Find upgrades to refresh. Only positive single swaps qualify. Find keeps pins and replaces other suggestions and their prices. Verify estimated group prices (~) and exact variants. Retry after item data loads. No searches, bids or purchases are sent.
+Enable /alc details on and hover a Compare item, either hand or a Shop result for stat amount × active weight and contribution. Item totals may differ from the resulting set score.
+Search gear in DaylightUI Buy or native Browse. Open /alc shop with no extras to discover upgrades from loaded results. Select Best gain or Up/Gold and click Find upgrades to refresh. Positive swaps and compatible weapon pairs qualify. Find keeps pins and replaces other suggestions and their prices. Verify estimated group prices (~) and exact variants. Retry after item data loads. No searches, bids or purchases are sent.
 Bind /alc pin to a key. Hover a specific item and press to add it to Shop, or repeat to remove. Use pins for combinations that only improve together. /alc unpin clears all extras without touching Compare. Clear all and reload also clear extras. Four Compare rows plus eight extras allow 12 individual choices, up to 16 items with paired hands. Use the page switch in Prices / Budget and Apply. Budget optimization covers the shortlist only. See Guide > Find.
 
 0.19.1 | Shop shows item, change versus equipped gear and price in gold, silver and copper. Same means no gain. Hover for total scores and gain per gold. ~ marks estimates. /alc status reports the latest scan, reused scores, batches and peak batch time when available. Prices are checked on every scan.
+
+0.20.0 | First use and shopping
+Details start off. The first panel open offers them once per character. Closing keeps them off. Toggle in Guide or use /alc details on or /alc details off. /alc details reports the current setting. /alc tips independently controls standard tooltip scores.
+Find compares the eight highest-scoring candidates per hand in loaded results plus pins and Compare gear. Pin a weapon to pair across searches. Combinations may qualify even if neither item alone improves your gear. The shortlist is bounded and can miss cheaper alternatives. Verify actual prices and proficiency.
+Click Upgrades only, Within budget or cycle All slots. Set a cap first for affordability. Click active filters to clear them. Slot and affordability also apply when you run Find. Filters recalculate budget picks from matching choices. Hover to check why a purchase was chosen or excluded.
+
+0.20.1 | Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices.

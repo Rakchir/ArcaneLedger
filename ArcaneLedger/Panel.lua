@@ -565,6 +565,7 @@ buildPages=function()
  cmd("[item link]","Add linked gear","Añadir equipo enlazado")
  cmd("clear","Remove compared items","Vaciar comparación")
  cmd("reset","Clear items, center, use own class and first spec","Vaciar, centrar y usar clase propia y primera especialización")
+ cmd("details [on/off]","Stat breakdown","Desglose de puntos")
  cmd("tips [on/off]","Show state or set tooltip scores","Ver estado o cambiar puntos")
  cmd("tiptest","Hover gear, then check tooltip activity","Pasa el cursor sobre equipo y revisa la actividad")
  cmd("filter [on/off]","Toggle restriction warnings","Avisos de restricciones")
@@ -583,13 +584,13 @@ buildPages=function()
   heading(tr("1. Select gear in Compare","1. Elige equipo en Comparar")),
   tr("Use + Add item for usable gear. For auctions, bind a macro containing /alc add to a key. Hover an exact listing and press that key. Repeat for each item.","Usa + Añadir objeto o asigna la macro /alc add a una tecla. Pon el cursor sobre cada oferta exacta y pulsa la tecla."),"",
   heading(tr("2. Open the coin tab or type /alc shop","2. Abre la pestaña de monedas o usa /alc shop")),
-  tr("Shop combines four Compare rows and eight extras. See Find for auction upgrades and pins. Hover results for stat details.","Combina cuatro filas y ocho extras. Consulta Buscar. Pasa el cursor sobre resultados para ver los atributos."),"",
+  tr("Shop combines four Compare rows and eight extras. See Find for auction upgrades and pins. Hover for buying advice.","Combina cuatro filas y ocho extras. Consulta Buscar. Apunta para ver consejos."),"",
   heading(tr("3. Read the result","3. Lee el resultado")),
   tr("Same means no gain. Green adds points and red loses points. Gold highlights the best pick per slot or items in your budget plan. Hover for scores and gain per gold.","Igual indica empate. Verde suma y rojo resta. Dorado marca la mejor opción por ranura o el plan. Pasa el cursor para ver puntos y mejora por oro."),"",
   heading(tr("4. Compare prices","4. Compara precios")),
   tr("Prices / Budget: enter gold per item (0 = owned, blank = unknown). Set a cap and click Apply. Gold rows maximize total gain within the cap. Unknown costs are excluded. Verify ~ estimates.","En Precios / Tope indica oro (0 si lo tienes, vacío si no sabes). Fija un tope y pulsa Aplicar. Las filas doradas maximizan la mejora total. Se excluyen costes desconocidos. Verifica importes con ~."),"",
   heading(tr("5. Check the plan","5. Revisa el plan")),
-  tr("Up/Gold changes the order, not the budget picks. Check every page. A cap of 0 allows only owned gear. Clear the cap and Apply for per-slot picks. Reload clears prices and budget.","Mej/Oro cambia el orden y mantiene el plan. Revisa todas las páginas. Tope 0 solo admite equipo propio. Borra el tope y pulsa Aplicar para elegir por ranura. Al recargar se borran precios y tope.")
+  tr("Use Upgrades, Within budget or the slot button below the rows. Set a budget first. Filters recalculate the plan for visible choices. Reset filters shows all choices and keeps your budget. Reload clears prices and budget.","Filtra por mejoras, tope o ranura bajo la lista. Define el tope primero. El plan se recalcula con las opciones visibles. Quitar filtros muestra todo y conserva el tope. Recargar borra precios y tope.")
  })
  section(5,tr("Find","Buscar"),{
   heading(tr("1. Search the Auction House","1. Busca en la subasta")),
@@ -597,15 +598,47 @@ buildPages=function()
   heading(tr("2. Refresh suggestions","2. Actualiza sugerencias")),
   tr("Choose Best gain or Up/Gold, then Find upgrades. Up to eight positive individual upgrades replace earlier suggestions and their prices. Pins stay. Verify ~ estimates. Retry after items load. /alc status shows scan activity.","Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras. Se sustituyen sugerencias y precios por hasta ocho mejoras individuales. Se conservan los fijos. Verifica ~ y repite si faltan datos. /alc status muestra la actividad."),"",
   heading(tr("3. Keep gear between searches","3. Conserva objetos")),
-  tr("Bind /alc pin to a key and hover gear. Press once to pin, again to remove. Pin both hands to test a pair. /alc unpin clears extras only. Reload clears extras. Use the page button in Prices / Budget for items 9–16.","Asigna /alc pin a una tecla. Apunta al objeto y pulsa para fijar o quitar. Fija ambas manos para evaluar parejas. /alc unpin borra extras. Recargar también. En Precios / Tope cambia de página para ver 9–16."),"",
+  tr("Bind /alc pin to a key and hover gear. Press once to pin, again to remove. Find checks pairs too. Pin one hand across searches. /alc unpin clears extras only. Reload clears extras. Use the page button in Prices / Budget for items 9–16.","Asigna /alc pin a una tecla. Apunta al objeto y pulsa para fijar o quitar. Se buscan parejas. Fija una mano entre búsquedas. /alc unpin borra extras. Recargar también. En Precios / Tope cambia de página para ver 9–16."),"",
   heading(tr("4. Understand the score","4. Comprende los puntos")),
-  tr("Hover a Compare item or Shop result. Each stat shows amount × weight and points. Zero weight adds nothing. Gain compares the resulting setup with equipped gear.","En Comparar o Compra, apunta a un objeto. Verás cantidad × peso y puntos. Peso cero no suma. Mejora compara el conjunto con tu equipo.")
+  tr("Use the Guide button below or /alc details on to show amount × weight on hover. /alc details off hides the breakdown. Basic scores have their own /alc tips setting.","Usa el botón inferior o /alc details on para ver cantidad × peso. /alc details off oculta el desglose. /alc tips controla los puntos básicos.")
  })
- button(guide,tr("Back to comparison","Volver a comparar"),134,497,224,compare)
+ button(guide,tr("Back to comparison","Volver a comparar"),12,497,236,compare)
+ local details=button(guide,A.detailsText(db),254,497,220,function() A.setDetails(db,not db.statDetails) end)
+ A.detailsButton=details
 end
 selectTab(1)
 
-F:SetScript("OnHide",function() compare() weightsUI.close() end)
+-- The first visible panel offers an opt-in once per character, including upgrades.
+local offer=CreateFrame("Frame",nil,F)
+offer:Hide()
+offer:SetSize(418,154)
+offer:SetPoint("CENTER",F,"CENTER",0,0)
+offer:SetFrameLevel(F:GetFrameLevel()+80)
+offer:EnableMouse(true)
+fill(offer,"BACKGROUND",.51,.38,.17,1)
+local inner=CreateFrame("Frame",nil,offer)
+inner:SetPoint("TOPLEFT",2,-2)
+inner:SetPoint("BOTTOMRIGHT",-2,2)
+fill(inner,"BACKGROUND",.09,.07,.055,1)
+text(inner,"GameFontNormalLarge",16,14,380):SetText(tr("Show stat details?","¿Mostrar el desglose?"))
+local explanation=text(inner,"GameFontHighlight",16,43,380)
+explanation:SetWordWrap(true)
+explanation:SetText(tr("Show item stats in Compare and points per stat on hover. Scores stay visible either way. Change this anytime in Guide.","Muestra atributos en Comparar y puntos por atributo al pasar el cursor. Los puntos totales siguen visibles. Puedes cambiarlo en Guía."))
+button(inner,tr("Keep off","Dejar desactivado"),15,112,186,function() A.setDetails(db,false) end)
+button(inner,tr("Turn on","Activar"),211,112,186,function() A.setDetails(db,true) end)
+A.syncDetails=function()
+ offer:Hide()
+ if A.redraw then A.redraw() end
+ if A.detailsButton then A.detailsButton.caption:SetText(A.detailsText(db)) end
+end
+F:SetScript("OnShow",function()
+ if db and not db.detailsOffered and db.statDetails==nil then
+  db.detailsOffered=true
+  db.statDetails=false
+  offer:Show()
+ end
+end)
+F:SetScript("OnHide",function() offer:Hide() compare() weightsUI.close() end)
 local toggle=button(F,"",251,528,154,function(self)
  A.setTips(db,db.tooltip==false)
 end)
@@ -790,7 +823,8 @@ refresh=function()
      r.detail:SetText(L("No supported stats detected. Check the tooltip."))
      missing=true
     else
-     local score,parts=A.score(item.stats,weights)
+     local score,parts
+     if db.statDetails then score,parts=A.score(item.stats,weights) else score=A.points(item,weights) end
      r.parts=parts
      local locked=item.required and level>0 and item.required>level
      if locked then r.rank:SetText(tr("Locked","Bloqueado")) blocked=blocked+1 r.title:SetText("|cffff6659L"..item.required.."|r  "..item.name) end
@@ -809,8 +843,8 @@ refresh=function()
      r.handAction=A.handLabel(action)
     end
      local labels={}
-     for j,p in ipairs(parts) do labels[j]="+"..p[2].." "..(A.spanish and A.short(p[1]) or p[1]) end
-     r.detail:SetText(table.concat(labels,"   "))
+     if parts then for j,p in ipairs(parts) do labels[j]="+"..p[2].." "..(A.spanish and A.short(p[1]) or p[1]) end end
+     r.detail:SetText(db.statDetails and table.concat(labels,"   ") or r.handAction or "")
      if not locked then
      count=count+1
      if score>high then high=score winners={} end

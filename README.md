@@ -1,6 +1,6 @@
 # Arcane Ledger
 
-Gear comparison and Auction House upgrades for WoW Forever. Version 0.19.1 beta, interface 16001.
+Gear comparison and Auction House upgrades for WoW Forever. Version 0.20.1 beta, interface 16001.
 
 [Research paper, calculations and data](https://github.com/Rakchir/ArcaneLedger-DataBase)
 
@@ -12,7 +12,7 @@ This beta compares supported main-hand and off-hand arrangements, including two-
 
 
 ## Upgrade discovery
-Leave an equipment search open in DaylightUI Buy or standard Browse. Open `/alc shop` with no extras to check loaded results. Choose Best gain or Up/Gold and click Find upgrades to refresh. No searches, bids or purchases are sent. The shortlist keeps up to eight extras alongside four comparison rows. Hover Compare or Shop entries for amount × active weight and points.
+Leave an equipment search open in DaylightUI Buy or standard Browse. Open `/alc shop` with no extras to check loaded results. Choose Best gain or Up/Gold and click Find upgrades to refresh. No searches, bids or purchases are sent. The shortlist keeps up to eight extras alongside four comparison rows. Enable /alc details on and hover Compare or Shop entries for amount × active weight and points.
 
 Bind `/alc pin` to a key to toggle the hovered item. Pins survive Find. Earlier automatic suggestions and their prices are replaced. Pin both items for a combination that would not improve individually. `/alc unpin` clears extras. Reload ends the session. Prices / Budget has a second page for items 9–16. The budget covers this shortlist, not the entire auction house. Verify group estimates, unique restrictions and variants. See Guide → Find.
 
@@ -29,3 +29,10 @@ Use /alc tips to check state, /alc tips on or off to change it, and /alc tiptest
 Use Apply to save the budget until reload. Review all pages for gold picks. Run texlua tests/perf181.lua enUS from the repository root for offline planner benchmarks.
 
 Shop shows change versus equipped gear and cost. Hover for totals and points per gold. Use /alc status for scan diagnostics.
+
+## 0.20.1 controls
+Stat details start off and are offered once per character when the panel opens. Use Guide or `/alc details on` and `/alc details off`. Basic tooltip scores remain independent.
+
+Find checks compatible pairs among up to eight high-scoring candidates per hand plus pinned and Compare gear. Pin a weapon across searches. The shortlist can miss cheaper combinations. Filters narrow Shop by positive gains, budget and slot. Set the budget before using Within budget. Hover rows for purchase advice.
+
+Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices.
