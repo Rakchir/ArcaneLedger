@@ -1,0 +1,44 @@
+name: Arcane Ledger CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arcane-ledger-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lua test runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-binaries texlive-base
+          texlua --version
+      - name: Run regression tests in three locales
+        run: sh tests/run.sh
+      - name: Measure simulated weapon searches
+        run: |
+          set -eo pipefail
+          texlua tests/weapon201.lua | tee "$RUNNER_TEMP/benchmark.txt"
+          cat "$RUNNER_TEMP/benchmark.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check manifest and build test ZIP
+        run: python3 tests/package.py
+      - name: Save verified install package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArcaneLedger-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/ArcaneLedger-*.zip
+          if-no-files-found: error
+          retention-days: 14
