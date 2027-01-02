@@ -1,3 +1,7 @@
+# 0.21.0 beta
+
+Apply the Arcane Scholar palette, align base weights and show over-budget upgrades and the remaining balance in Shop. Add a local report form under Database and /alc report with optional diagnostics and manual GitHub submission. Scoring and auction integrations are unchanged.
+
 # 0.20.1 beta
 
 Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices. Skip mirrored weapon pairs during discovery and release the discovery cache on auction close.

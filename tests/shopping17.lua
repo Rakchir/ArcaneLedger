@@ -79,7 +79,7 @@ local function check()
  local r=assert(row(sword))
  assert(db.partners[sword]==rod and r.pairFrame.shown)
  assert(r.score.value=="32.00" and r.rank.value:find("+1.20",1,true))
- assert(r.score.color[2]==1 and row(staff).score.color[2]~=1)
+ assert(r.score.color[2]==.831 and row(staff).score.color[2]~=.831)
 end
 check()
 A.open(other)

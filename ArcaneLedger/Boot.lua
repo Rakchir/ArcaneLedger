@@ -1,6 +1,7 @@
 local _, A = ...
+A.version="0.21.0-beta"
 local L=A.L
-local prefix="|cffffd100Arcane Ledger 0.20.1|r"
+local prefix="|cffffd100Arcane Ledger 0.21.0|r"
 local lastError
 function A.detailsText(db)
  if A.spanish then return db.statDetails and "Desglose activado" or "Desglose desactivado" end

@@ -9,6 +9,6 @@ The first entries summarize the shipped baseline. Concept names are exploratory.
 | D04 | Shipped | Simplify Shop to change and price. Secondary metrics remain available on hover. |
 | D05 | Shipped | Optional stat details start off. Offer once per character. Keep tooltip scores independent. |
 | D06 | Shipped | Reset filters retains budget. A new discovery run refreshes loaded candidates. |
-| D07 | Open | Choose a visual direction after the first three-concept review. Owner is Rakchir. |
+| D07 | Direction approved by Rakchir on 2027-01-01 | 0.21.0 beta uses C, Arcane Scholar, for clearer score and budget decisions. Offline tests cover recommendation labels. Live layout review pending. |
 
 For each change append the date, ID, affected version, alternatives, decision, rationale, approver and test evidence. Preserve superseded choices and link their replacements.

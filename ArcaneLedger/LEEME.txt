@@ -1,4 +1,4 @@
-Arcane Ledger 0.20.1 beta
+Arcane Ledger 0.21.0 beta
 Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
 La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
 Elige el perfil con /alc. Abre la ventana estándar de subastas.
@@ -51,3 +51,6 @@ Buscar compara hasta ocho candidatos por mano según puntos, además de fijos y 
 Filtra por mejoras, tope o ranura. Define el tope primero. Pulsa otra vez para quitar filtros y recorre las ranuras hasta ver Todas. Se recalcula el plan entre las opciones filtradas. Pasa el cursor sobre la fila para ver el motivo.
 
 0.20.1 | Quitar filtros conserva el tope. Pulsa Buscar mejoras de nuevo para revisar todas las subastas cargadas. Se reutilizan los puntos de armas y se actualizan los precios.
+
+0.21.0 | En Comparar, el dorado indica la mayor puntuación válida. En Compra con presupuesto, marca las compras del plan. Supera el tope indica que el coste excede el presupuesto total. Quedan indica el saldo. Verifica las estimaciones (~).
+Base de datos > Informar error o /alc report abre un borrador local. Elige la categoría y describe el problema. Los datos opcionales empiezan desactivados. Copia la URL con Ctrl+C y ábrela en el navegador. Selecciona y copia el informe en GitHub. Añade un título y elimina datos personales antes de publicarlo. Borrar borrador desactiva los datos. Recargar descarta el borrador.

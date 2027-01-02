@@ -1,4 +1,4 @@
-Arcane Ledger 0.20.1 beta | Experimental talent adjustments
+Arcane Ledger 0.21.0 beta | Experimental talent adjustments
 
 Enable with /alc calibration on. Use /alc talents to confirm learned ranks and /alc calibration to check the actual changes. The T marker indicates an adjusted preset. Manual overrides win. /alc levels reports saved level brackets without projecting current ranks onto other levels.
 
