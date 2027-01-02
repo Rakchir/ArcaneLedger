@@ -8,6 +8,13 @@ if not (bp and bp.COLS and bp.state and bp.SortRows and bp.Build and ns.Items) t
  A.daylightStatus="Daylight: module unavailable"
  return
 end
+-- Explicit player request only. Search across categories like an item link.
+function A.searchDaylight(name)
+ if not (bp.page and bp.page:IsVisible()) then return nil end
+ if not (ns.AH and ns.AH.IsOpen and ns.AH.IsOpen() and bp.Submit and bp.page.box)
+    or bp.state.running or bp.state.pending or bp.state.opening then return false end
+ return bp.Submit(name,true)==true
+end
 local id="arcaneLedgerScore"
 local upgrade="arcaneLedgerUpgrade"
 local gold="arcaneLedgerGold"

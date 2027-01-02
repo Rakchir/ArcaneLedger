@@ -538,6 +538,24 @@ function A.shopping(db,byValue)
  return results,best,deal,list,pending
 end
 
+-- Never run on hover, during discovery or on redraw.
+function A.lookupAuction(name)
+ if type(name)~="string" or name=="" then return "unavailable" end
+ if A.searchDaylight then
+  local ok,result=pcall(A.searchDaylight,name)
+  if not ok or result==false then return "busy" end
+  if result then return "searched" end
+ end
+ local bar=AuctionHouseFrame and AuctionHouseFrame.SearchBar
+ local box=bar and bar.SearchBox
+ if box and box.IsVisible and box:IsVisible() and box.SetText then
+  box:SetText(name)
+  box:SetFocus()
+  return "filled"
+ end
+ return "unavailable"
+end
+
 function A.makePlanner(F,text,button,fill,tr,compare,guide)
  local f=CreateFrame("Frame",nil,F)
  f:Hide()
@@ -565,6 +583,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  local status,help
  local title=label(f,14,10,153,true)
  local function updateTitle()
+  if editor:IsShown() then title:SetText(tr("Prices / Budget","Precios / Tope")) return end
   title:SetText(tr("Shop  ·  +","Compra  ·  +")..#extra.."/8")
  end
  local function find()
@@ -598,6 +617,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   local label=(g>0 and g.."g " or "")..(s>0 and s.."s " or "")..(b>0 and b.."c" or "")
   return (label:gsub(" $",""))
  end
+ local preview,balance
  local pricePage=1
  local flip
  local function showPrices()
@@ -607,6 +627,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
    e:ClearFocus()
    e:SetShown(show)
    e.description:SetShown(show)
+   e.preview:SetShown(show)
   end
  end
  flip=button(editor,"",350,4,125,function() pricePage=3-pricePage showPrices() end)
@@ -617,8 +638,10 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   pricePage=1
   local items=candidates(db)
   budget:SetText(limit and string.format("%.4f",limit/10000) or "")
+  balance:SetText(preview(budget))
   tableView:Hide()
   editor:Show()
+  updateTitle()
   for i,e in ipairs(fields) do
    local a=items[i]
    e.link=a and a.link or false
@@ -628,11 +651,12 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
     e.description:SetText((pinned[a.link] and tr("[Pin] ","[Fijo] ") or "")..a.item.name)
     e.original=a.price and string.format("%.4f",a.price/10000) or ""
     e:SetText(e.original)
+    e.preview:SetText(preview(e))
    end
   end
   flip:SetShown(#items>8)
   showPrices()
-  status:SetText(tr("Gold per item. Enter 0 for owned gear. Blank means unknown.","Oro por objeto. Usa 0 si ya lo tienes. Vacío si no sabes el precio."))
+  status:SetText(tr("Set a spending limit, then review prices. Apply saves until reload.","Fija un tope y revisa precios. Aplicar guarda hasta recargar."))
  end
  button(tableView,tr("Prices / Budget","Precios / Tope"),328,54,147,prices)
  label(tableView,16,89,252):SetText(tr("Item or pair","Objeto o pareja"))
@@ -647,8 +671,36 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   row:SetPoint("TOPLEFT",12,-109-(i-1)*51)
   row:SetSize(468,49)
   row.bg=fill(row,"BACKGROUND",.12,.1,.08,1)
-  row.name1=label(row,5,6,256,true)
-  row.name2=label(row,5,26,256)
+  local function lookup(second)
+   local v=row.entry
+   if not v then return end
+   local candidate=v.a
+   if second then candidate=v.b end
+   if not candidate then return end
+   local result=A.lookupAuction(candidate.item.name)
+   if result=="searched" then help:SetText(tr("Search sent. Check the exact variant and buyout.","Busca la variante exacta y comprueba el precio."))
+   elseif result=="filled" then help:SetText(tr("Press Enter in Browse. Check filters and variant.","Pulsa Intro en Buscar. Revisa filtros y variante."))
+   elseif result=="busy" then help:SetText(tr("Finish the current auction action and retry.","Termina la acción actual y vuelve a intentarlo."))
+   else help:SetText(tr("Open Auction House Buy or Browse first.","Abre Comprar o Buscar en la subasta.")) end
+  end
+  row.first=button(row,"AH",3,1,34,function() lookup(false) end)
+  row.second=button(row,"AH",3,25,34,function() lookup(true) end)
+  local function hint(b,second)
+   b:SetScript("OnEnter",function(self)
+    local v=row.entry
+    local part=v and (second and v.b or v.a)
+    if not part then return end
+    GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+    GameTooltip:SetText(part.item.name)
+    GameTooltip:AddLine(tr("Search in DaylightUI Buy or fill the Browse search box. Check the exact variant.","Busca en DaylightUI o rellena el buscador de subastas. Verifica la variante."),1,.85,.55,true)
+    GameTooltip:Show()
+   end)
+   b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  end
+  hint(row.first,false)
+  hint(row.second,true)
+  row.name1=label(row,42,6,217,true)
+  row.name2=label(row,42,26,217)
   row.change=label(row,262,6,91,true)
   row.verdict=label(row,262,26,91)
   row.price=label(row,357,6,105)
@@ -721,15 +773,33 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  if guide then button(tableView,tr("Shop guide","Guía de compra"),286,498,190,guide) end
  local empty=label(tableView,23,143,440,true)
  empty:SetWordWrap(true)
- local note=label(editor,16,58,454)
+ local note=label(editor,16,91,456)
+ label(editor,15,129,208,true):SetText(tr("2. Item","2. Objeto"))
+ label(editor,229,129,110,true):SetText(tr("Coin value","Equivalencia"))
+ label(editor,352,129,121,true):SetText(tr("Price in gold","Precio en oro"))
+ preview=function(e)
+  local n=money(e:GetText() or "")
+  if n==false then return tr("Invalid","No válido") end
+  if e==budget then
+   if not n then return tr("No limit","Sin límite") end
+   if n==0 then return tr("Owned only","Solo propios") end
+  end
+  return coins(n)
+ end
  note:SetWordWrap(true)
- note:SetText(tr("1.5025 = 1g 50s 25c. A budget of 0 allows owned gear only. Apply saves until reload.","1,5025 = 1 oro, 50 plata y 25 cobre. Tope 0 solo admite equipo propio. Aplica para guardar hasta recargar."))
+ note:SetText(tr("Item prices in gold. Enter 0 for gear you own. Leave unknown prices blank. Example 3.4498 = 3g 44s 98c.","Precios en oro. Escribe 0 si ya tienes el objeto. Deja en blanco los precios desconocidos. Ejemplo 3,4498 = 3g 44s 98c."))
  for i=1,16 do
   local e=CreateFrame("EditBox",nil,editor)
-  local y=104+((i-1)%8)*43
-  e.description=label(editor,15,y+6,302,true)
-  e:SetSize(150,26)
-  e:SetPoint("TOPLEFT",324,-y)
+  local y=149+((i-1)%8)*39
+  e.description=label(editor,15,y+6,208,true)
+  e.preview=label(editor,229,y+6,118)
+  e:SetScript("OnTextChanged",function(self) self.preview:SetText(preview(self)) end)
+  e:SetScript("OnEnter",function(self)
+   if self.link then GameTooltip:SetOwner(self,"ANCHOR_RIGHT") GameTooltip:SetHyperlink(self.link) GameTooltip:Show() end
+  end)
+  e:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  e:SetSize(123,26)
+  e:SetPoint("TOPLEFT",352,-y)
   e:SetFontObject(GameFontHighlight)
   e:SetAutoFocus(false)
   e:SetMaxLetters(13)
@@ -741,14 +811,16 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  end
  budget=CreateFrame("EditBox",nil,editor)
  budget:SetSize(150,25)
- budget:SetPoint("TOPLEFT",324,-444)
+ budget:SetPoint("TOPLEFT",324,-55)
+ balance=label(editor,198,61,124)
+ budget:SetScript("OnTextChanged",function(self) balance:SetText(preview(self)) end)
  budget:SetFontObject(GameFontHighlight)
  budget:SetAutoFocus(false)
  budget:SetJustifyH("CENTER")
  budget:SetMaxLetters(13)
  fill(budget,"BACKGROUND",.21,.17,.12,1)
  budget:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
- label(editor,15,449,302,true):SetText(tr("Budget in gold (blank = no limit)","Presupuesto en oro (vacío = sin límite)"))
+ label(editor,15,61,182,true):SetText(tr("1. Total budget (gold)","1. Tope total (oro)"))
  local function closeEditor()
   lastPage=nil
   budget:ClearFocus()
@@ -865,6 +937,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
    row.entry=v
    row:SetShown(v~=nil)
    if v then
+    row.second:SetShown(v.b~=nil)
     local win=picks[v]
     row.bg:SetColorTexture(win and .204 or .098,win and .176 or .098,win and .125 or .090,1)
     quality(row.name1,v.a.item)
@@ -883,7 +956,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
     row.price:SetText((v.estimate and v.cost and "~" or "")..coins(v.cost))
    end
   end
-  help:SetText(tr("Hover for scores and advice. ~ estimated. > active filter.","Pasa el cursor para ver puntos. ~ estimado. > filtro activo."))
+  help:SetText(tr("Hover for scores. AH searches an item. ~ estimate. > filter.","Pasa el cursor para ver puntos. AH busca. ~ estimado. > filtro."))
   lastPage=page
  end
  f.open=function(data)

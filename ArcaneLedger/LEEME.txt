@@ -1,4 +1,13 @@
-Arcane Ledger 0.21.0 beta
+Arcane Ledger 0.21.1 beta
+
+Abre Comparar con /alc. Despliega la oferta exacta en Subastas y espera a que aparezca la descripción bajo el cursor. Pulsa Alt para añadir el objeto sin comprar.
+
+Compra > AH junto a cada objeto busca en todas las categorías de DaylightUI. En la subasta clásica pulsa Intro cuando aparezca el nombre. Comprueba filtros, variante y precio. No se puja ni se compra. Cada mano tiene su botón.
+
+Precios / Tope muestra primero el límite total. Vacío significa sin límite y 0 solo objetos propios. Para cada objeto, vacío indica precio desconocido y 0 indica propio. Revisa las monedas antes de aplicar. Cancelar descarta los cambios.
+
+Usa Informes en la cabecera para preparar comentarios. El envío es manual.
+
 Abre /alc para comparar. Usa las pestañas de armadura y pergamino a la derecha para comparar o leer la guía. /alc help abre la guía. Aplica o cancela los cambios de pesos antes de cambiar de pestaña. El dorado indica el mejor resultado válido. Las subastas conservan su estilo.
 La calibración usa primero el peso del tramo de nivel, luego el del personaje y finalmente el predeterminado. Se respetan los valores de destino manuales, incluso cero. Consulta /alc calibration.
 Elige el perfil con /alc. Abre la ventana estándar de subastas.
