@@ -1,0 +1,76 @@
+name: Arcane Ledger distribution
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Preview first, then choose one destination
+        type: choice
+        options: [preview, github, curseforge]
+        default: preview
+      tag:
+        description: Exact approved tag matching the TOC (e.g. v0.20.1-beta)
+        required: true
+        type: string
+      forever_id:
+        description: CurseForge game version ID from preview (required for CurseForge only)
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: arcane-ledger-distribution
+  cancel-in-progress: false
+jobs:
+  distribute:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      MODE: ${{ inputs.destination }}
+      VERSION_ID: ${{ inputs.forever_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test and validate the requested release
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-binaries texlive-base
+          sh tests/run.sh
+          python3 tests/package.py
+          python3 tests/distribution.py
+          echo "Validated $TAG for $MODE at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum dist/*.zip >> "$GITHUB_STEP_SUMMARY"
+      - name: Preview game versions or submit to CurseForge
+        if: inputs.destination != 'github'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$CF_API_KEY" || { echo "Missing CF_API_KEY"; exit 1; }
+          api=https://wow.curseforge.com/api
+          auth=(-fsS --max-time 90 --header "X-Api-Token: $CF_API_KEY")
+          curl "${auth[@]}" "$api/game/versions" -o versions.json
+          python3 tests/distribution.py versions
+          if [[ "$MODE" == curseforge ]]; then
+            test "$GITHUB_RUN_ATTEMPT" = 1 || { echo "Check previous upload before starting a fresh run"; exit 1; }
+            curl "${auth[@]}" -F 'metadata=<metadata.json;type=application/json' \
+              -F "file=@dist/ArcaneLedger-${TAG#v}.zip" "$api/projects/1929413/upload-file" \
+              | jq -er '.id | numbers | "Submitted CurseForge file \(.) for moderation"' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish GitHub release at this commit
+        if: inputs.destination == 'github'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          if git ls-remote --exit-code --tags https://github.com/Rakchir/ArcaneLedger.git "refs/tags/$TAG"; then
+            echo "Existing tag, check Releases before proceeding"; exit 1
+          else
+            test "$?" = 2
+          fi
+          gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Arcane Ledger $TAG" --notes-file notes.md "${flags[@]}"
