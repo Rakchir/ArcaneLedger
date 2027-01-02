@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install Lua test runtime
@@ -36,9 +36,16 @@ jobs:
       - name: Check manifest and build test ZIP
         run: python3 tests/package.py
       - name: Save verified install package
-        uses: actions/upload-artifact@v4
+        id: package
+        uses: actions/upload-artifact@v7
         with:
-          name: ArcaneLedger-test-${{ github.run_id }}-${{ github.run_attempt }}
+          archive: false
           path: dist/ArcaneLedger-*.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Link installer in run summary
+        env:
+          INSTALL_URL: ${{ steps.package.outputs.artifact-url }}
+        run: |
+          echo "### [Download Arcane Ledger for testing]($INSTALL_URL)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Extract once into Interface/AddOns. Verify ArcaneLedger/ArcaneLedger.toc and check /alc status in game." >> "$GITHUB_STEP_SUMMARY"
