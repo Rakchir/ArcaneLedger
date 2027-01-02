@@ -12,7 +12,7 @@ local function fill(parent,layer,r,g,b,a)
  tex:SetColorTexture(r,g,b,a)
  return tex
 end
-fill(F,"BACKGROUND",.06,.052,.045,.98)
+fill(F,"BACKGROUND",.063,.059,.055,.98)
 local rim=F:CreateTexture(nil,"BORDER")
 rim:SetPoint("TOPLEFT",0,0)
 rim:SetPoint("BOTTOMRIGHT",0,0)
@@ -21,7 +21,7 @@ local header=F:CreateTexture(nil,"ARTWORK")
 header:SetPoint("TOPLEFT",2,-2)
 header:SetPoint("TOPRIGHT",-2,-2)
 header:SetHeight(27)
-header:SetColorTexture(.23,.16,.08,1)
+header:SetColorTexture(.188,.157,.118,1)
 F:SetSize(502,570)
 F:SetPoint("CENTER",UIParent,"CENTER",0,0)
 F:SetFrameStrata("DIALOG")
@@ -59,6 +59,9 @@ local function text(parent,font,x,y,width)
  local t=parent:CreateFontString(nil,"OVERLAY",font)
  t:SetPoint("TOPLEFT",x,-y)
  t:SetWidth(width)
+ if font=="GameFontHighlightSmall" then t:SetTextColor(.776,.741,.678)
+ elseif font=="GameFontHighlight" then t:SetTextColor(.933,.914,.875)
+ else t:SetTextColor(.961,.831,.525) end
  t:SetJustifyH("LEFT")
  t:SetWordWrap(false)
  return t
@@ -80,6 +83,7 @@ local function button(parent,label,x,y,width,fn)
  caption:SetWidth(width-6)
  caption:SetJustifyH("CENTER")
  caption:SetWordWrap(false)
+ caption:SetTextColor(1,.878,.651)
  caption:SetText(label)
  b.caption=caption
  b:RegisterForClicks("LeftButtonUp")
@@ -115,7 +119,7 @@ end
 local summary=F:CreateTexture(nil,"ARTWORK")
 summary:SetPoint("TOPLEFT",17,-477)
 summary:SetSize(468,45)
-summary:SetColorTexture(.18,.13,.075,1)
+summary:SetColorTexture(.188,.157,.118,1)
 local notice=text(F,"GameFontHighlightSmall",19,160,466)
 local result=text(F,"GameFontNormal",26,482,452)
 local hint=text(F,"GameFontHighlightSmall",26,502,452)
@@ -166,7 +170,8 @@ local function menu(anchor,kind,list,width,up,selectChoice,page)
   b:SetPoint("TOPLEFT",x,-y)
   b:SetSize(w,25)
   b.caption:SetWidth(w-12)
-  b.caption:SetText(label)
+  b.caption:SetTextColor(1,.878,.651)
+ b.caption:SetText(label)
   b:SetScript("OnClick",fn)
   local item=kind=="inventory" and n<=shown and list[first+n-1]
   if item then
@@ -263,21 +268,21 @@ for i=1,4 do
  r.bar=r:CreateTexture(nil,"ARTWORK")
  r.bar:SetPoint("BOTTOMLEFT",66,6)
  r.bar:SetHeight(5)
- r.bar:SetColorTexture(.66,.59,.44,1)
+ r.bar:SetColorTexture(.58,.53,.44,1)
  r.number=text(r,"GameFontNormalSmall",2,3,22)
  r.number:SetText(tostring(i))
  local line=r:CreateTexture(nil,"BORDER")
  line:SetPoint("TOPLEFT",0,0)
  line:SetPoint("TOPRIGHT",0,0)
  line:SetHeight(1)
- line:SetColorTexture(.72,.58,.34,.5)
- r:SetHighlightTexture([[Interface\QuestFrame\UI-QuestTitleHighlight]],"ADD")
+ line:SetColorTexture(.533,.443,.310,.75)
+ fill(r,"HIGHLIGHT",.96,.83,.53,.08)
  r.icon=r:CreateTexture(nil,"ARTWORK")
  r.icon:SetSize(42,42)
  r.icon:SetPoint("LEFT",11,0)
  r.icon:SetTexCoord(.07,.93,.07,.93)
  r.edge=slotFrame(r)
- r.rank=text(r,"GameFontNormalSmall",350,40,78)
+ r.rank=text(r,"GameFontNormalSmall",349,40,79)
  r.rank:SetJustifyH("RIGHT")
  r.title=text(r,"GameFontNormal",66,13,279)
  r.detail=text(r,"GameFontHighlightSmall",66,39,277)
@@ -368,9 +373,10 @@ guide:SetPoint("TOPLEFT",5,-28)
 guide:SetPoint("BOTTOMRIGHT",-5,5)
 guide:EnableMouse(true)
 guide:Hide()
-fill(guide,"BACKGROUND",.065,.052,.043,1)
+fill(guide,"BACKGROUND",.063,.059,.055,1)
 local tabs,sections={},{}
 local function selectTab(n)
+ title:SetText("Arcane Ledger   |cffeee9df"..tabs[n].label.."|r")
  for i,b in ipairs(tabs) do
   b.rim:SetColorTexture(i==n and 1 or .48,i==n and .82 or .34,i==n and .24 or .17,1)
   b.mark:SetShown(i==n)
@@ -403,6 +409,7 @@ end
 local function tab(n,label,icon,fn)
  local b=CreateFrame("Button",nil,F)
  tabs[n]=b
+ b.label=label
  b:SetSize(44,46)
  b:SetPoint("TOPLEFT",F,"TOPRIGHT",0,-34-(n-1)*48)
  b.rim=fill(b,"BACKGROUND",.48,.34,.17,1)
@@ -438,7 +445,7 @@ local function showDatabase()
   database:SetPoint("TOPLEFT",5,-28)
   database:SetPoint("BOTTOMRIGHT",-5,5)
   database:EnableMouse(true)
-  fill(database,"BACKGROUND",.065,.052,.043,1)
+  fill(database,"BACKGROUND",.063,.059,.055,1)
   text(database,"GameFontNormalLarge",18,16,450):SetText(tr("Arcane Ledger Database","Base de datos de Arcane Ledger"))
   local profiles={}
   for i,c in ipairs(A.classes) do
@@ -446,8 +453,10 @@ local function showDatabase()
   end
   local pos=1
   local label=text(database,"GameFontNormal",18,91,455)
-  local body=text(database,"GameFontHighlight",18,117,455)
-  body:SetWordWrap(true)
+  local body=text(database,"GameFontHighlight",18,117,315)
+  local values=text(database,"GameFontNormal",335,117,130)
+  values:SetJustifyH("RIGHT")
+  body:SetWordWrap(false)
   renderDatabase=function(step)
    if not step then
     for i,p in ipairs(profiles) do if p.c==db.class and p.s==db.spec then pos=i break end end
@@ -455,14 +464,15 @@ local function showDatabase()
    local p=profiles[pos]
    local c=A.classes[p.c]
    label:SetText(pos.." / "..#profiles.."    "..L(c.name).."    /    "..L(c.specs[p.s].name))
-   local lines={}
+   local lines,multipliers={},{}
    local sorted={}
    for _,key in ipairs(A.statNames) do sorted[key]=p.weights[key] or 0 end
    for _,key in ipairs(A.priorityOrder(sorted)) do
     local v=sorted[key]
-    if v and v>0 then lines[#lines+1]=L(key).."    |cffffcf65x"..v.."|r" end
+    if v and v>0 then lines[#lines+1]=L(key) multipliers[#lines]="x"..v end
    end
    body:SetText(table.concat(lines,"\n"))
+   values:SetText(table.concat(multipliers,"\n"))
   end
   text(database,"GameFontHighlightSmall",18,44,455):SetText(tr("Base weights only. Browsing does not change your profile.","Solo pesos base. Consultarlos no cambia tu perfil."))
   button(database,L("Previous"),18,343,143,function() renderDatabase(-1) end)
@@ -624,7 +634,9 @@ text(inner,"GameFontNormalLarge",16,14,380):SetText(tr("Show stat details?","¿M
 local explanation=text(inner,"GameFontHighlight",16,43,380)
 explanation:SetWordWrap(true)
 explanation:SetText(tr("Show item stats in Compare and points per stat on hover. Scores stay visible either way. Change this anytime in Guide.","Muestra atributos en Comparar y puntos por atributo al pasar el cursor. Los puntos totales siguen visibles. Puedes cambiarlo en Guía."))
-button(inner,tr("Keep off","Dejar desactivado"),15,112,186,function() A.setDetails(db,false) end)
+local decline=button(inner,tr("Keep off","Dejar desactivado"),15,112,186,function() A.setDetails(db,false) end)
+decline.caption:SetTextColor(1,.96,.74)
+fill(decline,"ARTWORK",1,.82,.42,.12)
 button(inner,tr("Turn on","Activar"),211,112,186,function() A.setDetails(db,true) end)
 A.syncDetails=function()
  offer:Hide()
@@ -762,7 +774,7 @@ refresh=function()
   r.parts=nil
   r.handAction=false
   r.bar:Hide()
-  r.bg:SetColorTexture(.079,.066,.054,i%2==0 and .75 or 1)
+  r.bg:SetColorTexture(.098,.098,.090,1)
   local partner=link and db.partners[link]
   if rawget(r,"pairFrame") then r.pairFrame:Hide() end
   r.icon:SetShown(not partner)
@@ -770,7 +782,7 @@ refresh=function()
   r.title:SetShown(not partner)
   r.detail:SetShown(not partner)
   r.remove:SetShown(link~=nil and not partner)
-  r.score:SetTextColor(1,.82,0)
+  r.score:SetTextColor(.933,.914,.875)
   r.rank:SetText("")
   r.points=nil
   local item=link and readItem(link)
@@ -871,13 +883,13 @@ refresh=function()
   for _,row in ipairs(rows) do
    if row.points and row.points>0 then
     row.bar:SetWidth(277*row.points/high)
-    row.bar:SetColorTexture(.66,.59,.44,1)
+    row.bar:SetColorTexture(.58,.53,.44,1)
     row.bar:Show()
    end
    if row.points==high then
-    row.bar:SetColorTexture(1,.78,.22,1)
-    row.bg:SetColorTexture(.23,.16,.055,.94)
-    row.score:SetTextColor(.35,1,.35)
+    row.bar:SetColorTexture(.961,.831,.525,1)
+    row.bg:SetColorTexture(.204,.176,.125,1)
+    row.score:SetTextColor(.961,.831,.525)
     if not row.handAction then row.rank:SetText(#winners>1 and L("Tied best") or L("Best")) end
    elseif row.points and not row.handAction then
     row.rank:SetText(string.format("-%.2f",high-row.points))

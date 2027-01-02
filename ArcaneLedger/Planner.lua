@@ -545,7 +545,7 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
  f:SetPoint("BOTTOMRIGHT",-5,5)
  f:SetFrameLevel(F:GetFrameLevel()+30)
  f:EnableMouse(true)
- fill(f,"BACKGROUND",.065,.052,.043,1)
+ fill(f,"BACKGROUND",.063,.059,.055,1)
  local function label(parent,x,y,w,gold)
   return text(parent,gold and "GameFontNormal" or "GameFontHighlightSmall",x,y,w)
  end
@@ -651,7 +651,9 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   row.name2=label(row,5,26,256)
   row.change=label(row,262,6,91,true)
   row.verdict=label(row,262,26,91)
-  row.price=label(row,357,16,105)
+  row.price=label(row,357,6,105)
+  row.qualifier=label(row,357,26,105)
+  row.qualifier:SetJustifyH("RIGHT")
   for _,cell in ipairs({row.change,row.verdict,row.price}) do cell:SetJustifyH("RIGHT") end
   row:SetScript("OnEnter",function(self)
    local v=self.entry
@@ -780,6 +782,11 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
   closeEditor()
   redraw()
  end)
+ local function quality(field,item)
+  local color=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
+  if color then field:SetTextColor(color.r,color.g,color.b)
+  else field:SetTextColor(.933,.914,.875) end
+ end
  redraw=function()
   if not f:IsShown() or editor:IsShown() then return end
   local results,best,deal,items,pending=A.shopping(db,byValue)
@@ -845,7 +852,10 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
    local approx=""
    for v in pairs(picks) do if v.estimate then approx="~" end end
    if gain>0 then
-    status:SetText((pending and tr("Partial ","Parcial ") or "")..tr("Plan ","Plan ")..approx..coins(spent).." / "..coins(limit).."    "..A.upgradeLabel(gain)..tr(" points"," puntos"))
+    local plan=(pending and tr("Partial ","Parcial ") or "").."Plan "..approx..coins(spent).." / "..coins(limit).."    "..A.upgradeLabel(gain)..tr(" points"," puntos")
+    local left=limit-spent
+    status:SetText(plan..tr("    Left ","    Quedan ")..approx..(left==0 and "0g" or coins(left)))
+    if status.IsTruncated and status:IsTruncated() then status:SetText(plan) end
    elseif best and not pending then
     status:SetText(tr("No priced upgrade fits your budget.","No hay mejoras con precio dentro del presupuesto."))
    end
@@ -856,11 +866,19 @@ function A.makePlanner(F,text,button,fill,tr,compare,guide)
    row:SetShown(v~=nil)
    if v then
     local win=picks[v]
-    row.bg:SetColorTexture(win and .29 or .12,win and .20 or .1,.07,1)
+    row.bg:SetColorTexture(win and .204 or .098,win and .176 or .098,win and .125 or .090,1)
+    quality(row.name1,v.a.item)
+    if v.b then quality(row.name2,v.b.item) else row.name2:SetTextColor(.776,.741,.678) end
     row.name1:SetText(v.a.item.name)
     row.name2:SetText(v.b and "+ "..v.b.item.name or (v.slot==16 and A.handLabel(v.action) or slotName(v.slot)))
     row.change:SetText(v.gain==0 and tr("Same","Igual") or A.upgradeLabel(v.gain))
-    row.verdict:SetText(win and (limit and tr("In plan","En plan") or tr("Best pick","Mejor")) or
+    local over=limit and v.cost and v.cost>limit and v.gain>0
+    if win then row.verdict:SetTextColor(.961,.831,.525)
+    elseif over or v.gain<0 then row.verdict:SetTextColor(.953,.671,.624)
+    elseif v.gain>0 then row.verdict:SetTextColor(.651,.945,.627)
+    else row.verdict:SetTextColor(.776,.741,.678) end
+    row.qualifier:SetText(v.cost and v.cost>0 and (v.estimate and tr("Estimated","Estimado") or tr("Price","Precio")) or "")
+    row.verdict:SetText(over and tr("Over cap","Supera el tope") or win and (limit and tr("In plan","En plan") or tr("Best pick","Mejor")) or
      v.gain>0 and tr("Upgrade","Mejora") or v.gain<0 and tr("Worse","Peor") or "")
     row.price:SetText((v.estimate and v.cost and "~" or "")..coins(v.cost))
    end
