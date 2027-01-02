@@ -7,7 +7,8 @@ import sys
 
 tag = os.environ["TAG"]
 mode = os.environ["MODE"]
-version = os.getenv("VERSION_ID", "")
+version = 17053
+client = "1.60.1"
 match = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(beta|alpha|rc\d*)\d*)?", tag)
 if not match or mode not in ("preview", "github", "curseforge"):
     sys.exit("Invalid tag or destination")
@@ -23,21 +24,13 @@ if title.split()[0] != match[1] or not notes.strip():
 Path("notes.md").write_text(notes.strip() + "\n")
 if sys.argv[1:] == ["versions"]:
     versions = json.loads(Path("versions.json").read_text())
-    candidates = {}
-    for row in versions:
-        name = row["name"]
-        if re.search(r"forever|camelot|(?<![\d.])1\.60\.1(?!\d)", name + " " + row.get("slug", ""), re.I):
-            candidates[str(int(row["id"]))] = name
-    if not candidates:
-        sys.exit("No matching Forever build. Check CurseForge version names before uploading.")
+    matches = [row["id"] for row in versions if row["name"] == client]
+    if matches != [version] or sum(row["id"] == version for row in versions) != 1:
+        sys.exit("Expected exactly one CurseForge mapping for 1.60.1 to 17053. Review the client version before publishing.")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-        print(f"\nProject 1929413 · {channel} · matching game versions", file=out)
-        for key, name in candidates.items():
-            print(f"- {key} — {name}", file=out)
+        print(f"\nProject 1929413 · {channel} · WoW Forever {client} · verified ID {version}", file=out)
     if mode == "curseforge":
-        if version not in candidates:
-            sys.exit("Choose a verified Forever version ID from preview")
-        data = dict(gameVersions=[int(version)], releaseType=channel,
+        data = dict(gameVersions=[version], releaseType=channel,
                     displayName="Arcane Ledger " + tag[1:], changelog=notes.strip(),
                     changelogType="markdown")
         Path("metadata.json").write_text(json.dumps(data))
