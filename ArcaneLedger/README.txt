@@ -1,4 +1,4 @@
-Arcane Ledger 0.20.1 beta
+Arcane Ledger 0.21.0 beta
 Open /alc for Classic comparison. Use the right-side armor and scroll tabs to switch between Compare and Guide. /alc help opens the guide. Finish weight edits with Apply or Cancel before switching. Gold ranks resulting totals for weapon sets and individual scores for other gear. Signed weapon values show the change across both hands. Auction styling stays native.
 Calibration uses the active level band over character edits over presets. Explicit target edits, including zero, win. Use /alc calibration to see the math.
 Select your profile in /alc. In DaylightUI Auction House 3.0.2, open Buy and browse equipment. Score, Upgrade and Up/Gold appear between Item and Lvl. Standard Browse is also supported.
@@ -56,3 +56,6 @@ Find compares the eight highest-scoring candidates per hand in loaded results pl
 Click Upgrades only, Within budget or cycle All slots. Set a cap first for affordability. Click active filters to clear them. Slot and affordability also apply when you run Find. Filters recalculate budget picks from matching choices. Hover to check why a purchase was chosen or excluded.
 
 0.20.1 | Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices.
+
+0.21.0 | Gold in Compare marks the highest eligible score. In Shop with a budget, gold marks planned purchases. Over cap means the price exceeds the whole budget. Left is the unspent balance. Check estimated prices (~) before buying.
+Database > Report issue or /alc report opens a local draft. Choose a category and describe the problem. Diagnostics are optional and off initially. Copy the URL with Ctrl+C, open it in a browser, then select and copy the report into GitHub. Add a title, review and remove personal details before posting publicly. Clear draft resets diagnostics. Reload discards drafts.

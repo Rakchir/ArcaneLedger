@@ -171,7 +171,7 @@ local function menu(anchor,kind,list,width,up,selectChoice,page)
   b:SetSize(w,25)
   b.caption:SetWidth(w-12)
   b.caption:SetTextColor(1,.878,.651)
- b.caption:SetText(label)
+  b.caption:SetText(label)
   b:SetScript("OnClick",fn)
   local item=kind=="inventory" and n<=shown and list[first+n-1]
   if item then
@@ -382,8 +382,9 @@ local function selectTab(n)
   b.mark:SetShown(i==n)
  end
 end
-local database,renderDatabase,planner
+local database,renderDatabase,planner,report,showReport
 local function compare()
+ if report then report:Hide() end
  if planner then planner:Hide() end
  if database then database:Hide() end
  guide:Hide()
@@ -398,6 +399,7 @@ local function page(n)
 end
 local buildPages
 local function showGuide(first)
+ if report then report:Hide() end
  if planner then planner:Hide() end
  dismiss()
  if weightsUI.visible() then return end
@@ -435,6 +437,7 @@ end
 tab(1,tr("Compare","Comparar"),[[Interface\Icons\INV_Chest_Cloth_17]],compare)
 tab(2,tr("Guide","Guía"),[[Interface\Icons\INV_Scroll_03]],showGuide)
 local function showDatabase()
+ if report then report:Hide() end
  if planner then planner:Hide() end
  if weightsUI.visible() then return end
  dismiss()
@@ -498,7 +501,7 @@ local function showDatabase()
    end
    target(tr("Research","Estudio"),18,A.publicURL)
    target(tr("Source code","Código"),174,A.sourceURL)
-   target(tr("Report issue","Informar error"),330,A.issueURL)
+   button(database,tr("Report issue","Informar error"),330,382,143,showReport)
    url:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
    url:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
    url:SetScript("OnEditFocusLost",function(self) self:SetText(address) end)
@@ -514,6 +517,7 @@ local function showDatabase()
 end
 tab(3,tr("Database","Base de datos"),[[Interface\Icons\INV_Misc_Book_11]],showDatabase)
 local function showPlanner()
+ if report then report:Hide() end
  if weightsUI.visible() then return end
  dismiss()
  guide:Hide()
@@ -523,6 +527,101 @@ local function showPlanner()
  selectTab(4)
 end
 tab(4,tr("Gear shopping","Compra de equipo"),[[Interface\Icons\INV_Misc_Coin_01]],showPlanner)
+showReport=function()
+ if weightsUI.visible() then return end
+ compare()
+ selectTab(3)
+ if not report then
+  report=CreateFrame("Frame",nil,F)
+  report:SetFrameLevel(F:GetFrameLevel()+30)
+  report:SetPoint("TOPLEFT",5,-28)
+  report:SetPoint("BOTTOMRIGHT",-5,5)
+  report:EnableMouse(true)
+  fill(report,"BACKGROUND",.063,.059,.055,1)
+  text(report,"GameFontNormalLarge",18,14,450):SetText(tr("Prepare a GitHub issue","Preparar informe para GitHub"))
+  local kinds={tr("Bug","Error"),tr("Scoring","Puntos"),tr("Compatibility","Compatibilidad"),tr("Feature","Sugerencia")}
+  local templates={"bug","scoring","bug","feature"}
+  local keys,fields={},{}
+  local selected,details=1,false
+  local function box(y,max)
+   local e=CreateFrame("EditBox",nil,report)
+   e:SetSize(452,24)
+   e:SetPoint("TOPLEFT",18,-y)
+   e:SetFontObject(GameFontHighlight)
+   e:SetAutoFocus(false)
+   e:SetMaxLetters(max)
+   e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+   e:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
+   fill(e,"BACKGROUND",.19,.16,.12,1)
+   return e
+  end
+  local output=box(395,1600)
+  local function choose(i)
+   selected=i
+   output:SetText("")
+   for j,b in ipairs(keys) do b.caption:SetText((j==i and "> " or "")..kinds[j]) end
+  end
+  for i,k in ipairs(kinds) do
+   keys[i]=button(report,k,18+(i-1)*114,44,112,function() choose(i) end)
+  end
+  local labels={tr("Summary","Resumen"),tr("Steps or context","Pasos o contexto"),tr("Expected","Resultado esperado"),tr("Observed","Resultado actual")}
+  for i,k in ipairs(labels) do
+   local y=78+(i-1)*49
+   text(report,"GameFontNormal",18,y,450):SetText(k)
+   fields[i]=box(y+17,120)
+   fields[i]:SetScript("OnTextChanged",function() output:SetText("") end)
+  end
+  local toggle
+  local function diagnostics(on)
+   details=on
+   output:SetText("")
+   toggle.caption:SetText(on and tr("Diagnostics on","Datos activados") or tr("Diagnostics off","Datos desactivados"))
+  end
+  toggle=button(report,"",18,278,171,function() diagnostics(not details) end)
+  text(report,"GameFontHighlightSmall",196,284,275):SetText(tr("Versions, locale, UI, profile, item IDs","Versiones, idioma, interfaz, perfil e ID"))
+  local note=text(report,"GameFontHighlight",18,312,454)
+  note:SetWordWrap(true)
+  note:SetText(tr("Copy the URL with Ctrl+C and open it in a browser. Then copy the report, paste into the issue and review before posting. Omit names and private chat. Nothing is sent automatically.","Copia la URL con Ctrl+C y ábrela en el navegador. Copia el informe, pégalo y revísalo antes de publicar. Omite nombres y mensajes privados. El envío es manual."))
+  local function selectOutput(s)
+   output:SetText(s)
+   output:SetFocus()
+   output:HighlightText()
+  end
+  button(report,tr("1. Select URL","1. Seleccionar URL"),18,364,215,function()
+   selectOutput((A.issueURL or "https://github.com/Rakchir/ArcaneLedger/issues").."/new?template="..templates[selected]..".md")
+  end)
+  button(report,tr("2. Select report","2. Seleccionar informe"),245,364,225,function()
+   local parts={kinds[selected]}
+   for i,e in ipairs(fields) do
+    local s=(e:GetText() or ""):gsub("|",""):gsub("%c"," ")
+    if s~="" then parts[#parts+1]=labels[i].." = "..s end
+   end
+   if details then
+    local game,build
+    if GetBuildInfo then game,build=GetBuildInfo() end
+    local c=A.classes[db.class]
+    local ids={}
+    local function addID(link)
+     local id=type(link)=="string" and link:match("item:(%d+)")
+     if id then ids[#ids+1]=id end
+    end
+    for _,link in ipairs(db.links) do addID(link) addID(db.partners and db.partners[link]) end
+    parts[#parts+1]=table.concat({"AL",A.version,game or "?",build or "?",GetLocale(),DaylightUI and "DaylightUI" or "No DaylightUI",c.name,c.specs[db.spec].name,"IDs",table.concat(ids,",")}," ")
+   end
+   selectOutput(table.concat(parts," / "))
+  end)
+  local function reset()
+   for _,e in ipairs(fields) do e:SetText("") end
+   choose(1)
+   diagnostics(false)
+  end
+  reset()
+  button(report,tr("Clear draft","Borrar borrador"),18,441,215,reset)
+  button(report,tr("Back to Database","Volver a la base"),245,441,225,showDatabase)
+  text(report,"GameFontHighlightSmall",18,481,455):SetText(tr("Drafts last until reload. GitHub issues are public.","El borrador dura hasta recargar. Los informes son públicos."))
+ end
+ report:Show()
+end
 local function section(n,label,lines)
  local body=CreateFrame("Frame",nil,guide)
  body:SetAllPoints(guide)
@@ -570,6 +669,7 @@ buildPages=function()
  cmd("pin","Toggle hovered gear in Shop","Fijar o quitar equipo en Compra")
  cmd("unpin","Clear all Shop extras","Borrar extras de Compra")
  cmd("shop","Gear shopping planner","Plan de compra de equipo")
+ cmd("report","Prepare a GitHub issue","Preparar informe para GitHub")
  cmd("db","Browse base weights","Consultar pesos base")
  cmd("help","Open Guide","Abrir la guía")
  cmd("[item link]","Add linked gear","Añadir equipo enlazado")
@@ -598,7 +698,7 @@ buildPages=function()
   heading(tr("3. Read the result","3. Lee el resultado")),
   tr("Same means no gain. Green adds points and red loses points. Gold highlights the best pick per slot or items in your budget plan. Hover for scores and gain per gold.","Igual indica empate. Verde suma y rojo resta. Dorado marca la mejor opción por ranura o el plan. Pasa el cursor para ver puntos y mejora por oro."),"",
   heading(tr("4. Compare prices","4. Compara precios")),
-  tr("Prices / Budget: enter gold per item (0 = owned, blank = unknown). Set a cap and click Apply. Gold rows maximize total gain within the cap. Unknown costs are excluded. Verify ~ estimates.","En Precios / Tope indica oro (0 si lo tienes, vacío si no sabes). Fija un tope y pulsa Aplicar. Las filas doradas maximizan la mejora total. Se excluyen costes desconocidos. Verifica importes con ~."),"",
+  tr("Prices / Budget: enter gold per item (0 = owned, blank = unknown). Set a cap and click Apply. Gold marks the plan. Over cap means the item alone exceeds your budget. Unknown costs are excluded. Verify ~ estimates.","En Precios / Tope indica oro (0 si lo tienes, vacío si no sabes). Fija un tope y pulsa Aplicar. Dorado indica el plan. Supera el tope indica que el precio excede el presupuesto. Se excluyen costes desconocidos. Verifica importes con ~."),"",
   heading(tr("5. Check the plan","5. Revisa el plan")),
   tr("Use Upgrades, Within budget or the slot button below the rows. Set a budget first. Filters recalculate the plan for visible choices. Reset filters shows all choices and keeps your budget. Reload clears prices and budget.","Filtra por mejoras, tope o ranura bajo la lista. Define el tope primero. El plan se recalcula con las opciones visibles. Quitar filtros muestra todo y conserva el tope. Recargar borra precios y tope.")
  })
@@ -917,7 +1017,7 @@ add=function(link,capture)
 end
 F:RegisterEvent("MODIFIER_STATE_CHANGED")
 F:SetScript("OnEvent",function(_,event,key,state)
- if db and F:IsShown() and not (planner and planner:IsShown()) and not (database and database:IsShown()) and not guide:IsShown() and not weightsUI.visible() and (key=="LALT" or key=="RALT") and tonumber(state)==1 then
+ if db and F:IsShown() and not (planner and planner:IsShown()) and not (database and database:IsShown()) and not (report and report:IsShown()) and not guide:IsShown() and not weightsUI.visible() and (key=="LALT" or key=="RALT") and tonumber(state)==1 then
   if GameTooltip:IsShown() then local _,link=GameTooltip:GetItem() if link then add(link,true) end end
  end
 end)
@@ -928,7 +1028,7 @@ return function(msg)
  if type(db.partners)~="table" then db.partners={} end
  if not A.classes[db.class] then db.class=playerClass() end
  if not A.classes[db.class].specs[db.spec] then db.spec=1 end
- if (msg=="shop" or msg=="add" or msg=="db" or msg=="help") and weightsUI.visible() then
+ if (msg=="shop" or msg=="add" or msg=="report" or msg=="db" or msg=="help") and weightsUI.visible() then
   print(tr("Arcane Ledger: Apply or cancel your edits first.","Arcane Ledger: Primero aplica o cancela los cambios."))
   return
  end
@@ -974,6 +1074,7 @@ return function(msg)
   return
  end
  if msg=="shop" and F:IsShown() then showPlanner() return end
+ if msg=="report" and F:IsShown() then showReport() return end
  if msg=="db" and F:IsShown() then showDatabase() return end
  if msg=="help" and F:IsShown() then showGuide(true) return end
  if msg=="" and F:IsShown() then F:Hide() return end
@@ -1000,6 +1101,7 @@ return function(msg)
  refresh()
  compare()
  if msg=="shop" then showPlanner() return end
+ if msg=="report" and F:IsShown() then showReport() return end
  if msg=="db" then showDatabase() return end
  if msg=="help" then showGuide(true) return end
  if msg:find("item:",1,true) then add(msg)

@@ -10,6 +10,7 @@ From Panel.lua. Replace [item link] with a real linked item. Brackets mark optio
 | `/alc pin` | Toggle hovered gear in Shop | Fijar o quitar equipo en Compra |
 | `/alc unpin` | Clear all Shop extras | Borrar extras de Compra |
 | `/alc shop` | Gear shopping planner | Plan de compra de equipo |
+| `/alc report` | Prepare a local GitHub issue draft | Preparar un borrador local para GitHub |
 | `/alc db` | Browse base weights | Consultar pesos base |
 | `/alc help` | Open Guide | Abrir la guía |
 | `/alc [item link]` | Add linked gear | Añadir equipo enlazado |

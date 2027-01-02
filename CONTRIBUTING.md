@@ -6,4 +6,4 @@
 4. Use [the handoff](docs/design/HANDOFF.md) between Design Studio and Development. Record accepted decisions in [the register](docs/design/DESIGN-DECISIONS.md). Share the branch and commit with each reviewer.
 5. Follow [testing](docs/testing/README.md). Rakchir verifies behavior in game and approves merges and releases. Use [the release checklist](docs/RELEASE.md).
 
-The next proposed work includes a player-reviewed report form, scoring checks for negative stats and bonus armor, and raid-profile validation. Until the form ships, use GitHub Issues directly.
+Use `/alc report` to draft a GitHub issue. Remove private information before submitting. Negative stats, bonus armor and raid profiles still need validation.

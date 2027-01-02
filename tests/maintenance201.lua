@@ -142,3 +142,37 @@ records[rod].blocked=false
 A.releaseDiscoveryCache()
 assert(scan()==2)
 print("Reset, refreshed price, cache and restrictions OK")
+
+loadfileA("Database")
+A.open("db")
+local before=#frames
+click("Report issue","Informar error")
+local boxes={}
+for i=before+1,#frames do
+ local f=frames[i]
+ if f.scripts.OnEscapePressed then boxes[#boxes+1]=f end
+end
+assert(#boxes==5)
+local output=boxes[1]
+boxes[2]:SetText("Example")
+local function generate() click("2. Select report","2. Seleccionar informe") return output.value end
+assert(generate():find("Example") and not generate():find(A.version,1,true))
+click("Scoring","Puntos")
+click("1. Select URL","1. Seleccionar URL")
+assert(output.value==A.issueURL.."/new?template=scoring.md")
+local oldLinks,oldPartners=db.links,db.partners
+db.links={"item:123:private"}
+db.partners={[db.links[1]]="item:456:private"}
+click("Diagnostics off","Datos desactivados")
+assert(generate():find("123,456") and not output.value:find("private") and output.value:find(A.version,1,true))
+db.links,db.partners=oldLinks,oldPartners
+click("Clear draft","Borrar borrador")
+assert(not generate():find("Example") and not output.value:find(A.version,1,true))
+click("Back to Database","Volver a la base")
+assert(not output.owner.shown)
+local count=#frames
+SlashCmdList.ARCANELEDGER("report")
+assert(output.owner.shown and #frames==count)
+A.open("shop")
+assert(not output.owner.shown)
+print("Report privacy, templates and frame reuse passed",GetLocale())

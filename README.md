@@ -1,6 +1,6 @@
 # Arcane Ledger
 
-Gear comparison and Auction House upgrades for WoW Forever. Version 0.20.1 beta, interface 16001.
+Gear comparison and Auction House upgrades for WoW Forever. Version 0.21.0 beta, interface 16001.
 
 [Research paper, calculations and data](https://github.com/Rakchir/ArcaneLedger-DataBase)
 
@@ -30,9 +30,19 @@ Use Apply to save the budget until reload. Review all pages for gold picks. Run 
 
 Shop shows change versus equipped gear and cost. Hover for totals and points per gold. Use /alc status for scan diagnostics.
 
+## 0.21.0 beta
+
+Compare highlights the highest eligible score. Shop highlights planned purchases under your cap. Use `/alc report` or Database → Report issue to draft feedback. Copy the URL and report separately, review for privacy and submit manually. Optional diagnostics start off.
+
 ## 0.20.1 controls
 Stat details start off and are offered once per character when the panel opens. Use Guide or `/alc details on` and `/alc details off`. Basic tooltip scores remain independent.
 
 Find checks compatible pairs among up to eight high-scoring candidates per hand plus pinned and Compare gear. Pin a weapon across searches. The shortlist can miss cheaper combinations. Filters narrow Shop by positive gains, budget and slot. Set the budget before using Within budget. Hover rows for purchase advice.
 
 Reset filters clears the Shop filters and keeps your budget. Run Find upgrades again to search all loaded listings. Repeat weapon searches reuse scores and refresh prices.
+
+## Feedback and development
+
+[Report a bug, scoring discrepancy or suggestion](https://github.com/Rakchir/ArcaneLedger/issues/new/choose). Include the installed version and remove private information from screenshots.
+
+[Product](docs/PRODUCT.md) · [Commands](docs/COMMANDS.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Design decisions](docs/design/DESIGN-DECISIONS.md) · [Testing](docs/testing/README.md)
