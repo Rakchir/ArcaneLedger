@@ -11,9 +11,6 @@ on:
         description: Exact approved tag matching the TOC (e.g. v0.20.1-beta)
         required: true
         type: string
-      forever_id:
-        description: CurseForge game version ID from preview (required for CurseForge only)
-        type: string
 permissions:
   contents: read
 concurrency:
@@ -29,7 +26,6 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
       MODE: ${{ inputs.destination }}
-      VERSION_ID: ${{ inputs.forever_id }}
     steps:
       - uses: actions/checkout@v6
         with:
