@@ -1,5 +1,5 @@
 # What players can do
-Arcane Ledger helps a player decide which gear to equip and which upgrades justify spending gold. The addon estimates weighted score changes. It does not bid, buy or initiate auction searches.
+Arcane Ledger helps a player decide which gear to equip and which upgrades justify spending gold. The addon estimates weighted score changes. Only clicking AH starts a DaylightUI search. Native Browse waits for Enter. The addon never bids or buys.
 
 | Surface | Shipped behavior | Where to verify |
 |---|---|---|

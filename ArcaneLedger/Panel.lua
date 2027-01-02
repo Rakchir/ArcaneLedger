@@ -36,6 +36,9 @@ if trim.SetBackdrop then
  trim:SetBackdropBorderColor(1,.78,.47,1)
 end
 local seal=CreateFrame("Frame",nil,F)
+-- Above content pages (+30), below the full-window weight editor (+35).
+seal:SetFrameLevel(F:GetFrameLevel()+34)
+seal:EnableMouse(false)
 seal:SetSize(44,44)
 seal:SetPoint("TOPLEFT",-8,10)
 local book=seal:CreateTexture(nil,"ARTWORK")
@@ -91,7 +94,7 @@ local function button(parent,label,x,y,width,fn)
  return b
 end
 -- Use the client skin and fonts so the panel follows the installed UI.
-local title=text(F,"GameFontNormal",40,9,420)
+local title=text(F,"GameFontNormal",44,9,322)
 title:SetJustifyH("CENTER")
 button(F,"X",463,4,32,function() F:Hide() end)
 title:SetText("Arcane Ledger   |cffe2bf86"..tr("Gear comparison","Comparar equipo").."|r")
@@ -622,6 +625,7 @@ showReport=function()
  end
  report:Show()
 end
+button(F,tr("Reports","Informes"),370,4,88,showReport)
 local function section(n,label,lines)
  local body=CreateFrame("Frame",nil,guide)
  body:SetAllPoints(guide)
@@ -631,11 +635,13 @@ local function section(n,label,lines)
  content:SetWordWrap(true)
  content:SetText(table.concat(lines,"\n"))
 end
+local altTip=tr("With Compare open, hover an Auction House item until its tooltip appears. Tap Alt to add it. No purchase needed.","Abre Comparar y apunta a un objeto en Subastas. Cuando veas su descripción, pulsa Alt para añadirlo sin comprar.")
 buildPages=function()
  local function heading(s) return "|cffffcf65"..s.."|r" end
  section(1,tr("Weights","Pesos"),{
+  heading(tr("Auction House · Tap Alt","Subastas · Pulsa Alt")),altTip,"",
   heading(tr("Compare gear","Comparar equipo")),
-  tr("Choose a class and specialization. Use + Add item, drag gear here or tap Alt while hovering gear on the Compare tab. Compare up to four items for the same slot.","Elige clase y especialización. En Comparar, usa + Añadir, arrastra equipo o pulsa Alt sobre un objeto. Compara hasta cuatro objetos de la misma ranura."),"",
+  tr("Choose a class and specialization. Use + Add item or drag gear here. Compare up to four items for the same slot.","Elige clase y especialización. En Comparar, usa + Añadir, arrastra equipo o pulsa Alt sobre un objeto. Compara hasta cuatro objetos de la misma ranura."),"",
   heading(tr("How scores work","Cómo se calculan los puntos")),
   tr("Each stat contributes its amount times its weight. Add those points to get the score. A weight of 0 ignores that stat.","Multiplica cada atributo por su peso y suma los puntos. Un peso de 0 ignora ese atributo."),
   tr("Example: 10 Intellect at 0.8 plus 4 Spell Power at 1 gives 8 + 4 = 12 points.","Ejemplo: 10 de intelecto a 0,8 y 4 de poder con hechizos a 1 dan 8 + 4 = 12 puntos."),"",
@@ -646,10 +652,11 @@ buildPages=function()
  })
  section(2,tr("Auction House","Subastas"),{
   heading(tr("Add auction items to Compare","Añadir ofertas a Comparar")),
+  altTip,"",heading(tr("Optional shortcut when Compare is closed","Atajo opcional con Comparar cerrado")),
   tr("1. Type /macro. Create a macro with this single line:","1. Escribe /macro. Crea una macro con esta línea:"),
   heading("/alc add"),
   tr("2. Drag it to an action bar and bind a key. Expand an auction, hover the exact item until its tooltip appears, then press the key. Compare opens automatically.","2. Ponla en una barra y asigna una tecla. Despliega la oferta, espera a ver la descripción del objeto y pulsa la tecla. Comparar se abre solo."),
-  tr("3. With Compare open, you can also tap Alt over an item. Neither method buys anything.","3. Con Comparar abierto también puedes pulsar Alt sobre el objeto. Ningún método compra nada."),"",
+  "",
   heading(tr("Compare both hands","Comparar ambas manos")),
   tr("Add a one-handed weapon and its off-hand in either order. They share the most recent compatible row. Add a staff to another row. Each X removes one item.","Añade un arma de una mano y su complemento en cualquier orden. Se unen en la última fila compatible. Añade un bastón en otra fila. Cada X quita un objeto."),"",
   heading(tr("Gear shopping   /alc shop","Compra de equipo   /alc shop")),
@@ -692,7 +699,7 @@ buildPages=function()
  section(3,tr("Commands","Comandos"),commands)
  section(4,tr("Shop","Compra"),{
   heading(tr("1. Select gear in Compare","1. Elige equipo en Comparar")),
-  tr("Use + Add item for usable gear. For auctions, bind a macro containing /alc add to a key. Hover an exact listing and press that key. Repeat for each item.","Usa + Añadir objeto o asigna la macro /alc add a una tecla. Pon el cursor sobre cada oferta exacta y pulsa la tecla."),"",
+  altTip,"",
   heading(tr("2. Open the coin tab or type /alc shop","2. Abre la pestaña de monedas o usa /alc shop")),
   tr("Shop combines four Compare rows and eight extras. See Find for auction upgrades and pins. Hover for buying advice.","Combina cuatro filas y ocho extras. Consulta Buscar. Apunta para ver consejos."),"",
   heading(tr("3. Read the result","3. Lee el resultado")),
@@ -704,7 +711,7 @@ buildPages=function()
  })
  section(5,tr("Find","Buscar"),{
   heading(tr("1. Search the Auction House","1. Busca en la subasta")),
-  tr("Search for gear in Buy or Browse. Leave results open and type /alc shop. With no extras, Shop checks loaded rows automatically. It never searches or buys for you.","Busca equipo en Comprar o Buscar. Con la lista abierta usa /alc shop. Sin extras se revisan las filas cargadas. No se hacen consultas ni compras."),"",
+  tr("Search for gear in Buy or Browse. Leave results open and type /alc shop. With no extras, Shop checks loaded rows automatically. Click AH beside either item to search DaylightUI Buy or fill Browse, then press Enter in Browse. Check variant and price. No purchases.","Busca equipo en Comprar o Buscar. Con la lista abierta usa /alc shop. Sin extras se revisan las filas cargadas. Pulsa AH junto al objeto para buscar en DaylightUI o rellenar Buscar y pulsar Intro. Comprueba variante y precio. No se compra nada."),"",
   heading(tr("2. Refresh suggestions","2. Actualiza sugerencias")),
   tr("Choose Best gain or Up/Gold, then Find upgrades. Up to eight positive individual upgrades replace earlier suggestions and their prices. Pins stay. Verify ~ estimates. Retry after items load. /alc status shows scan activity.","Elige Mayor mejora o Mej/Oro y pulsa Buscar mejoras. Se sustituyen sugerencias y precios por hasta ocho mejoras individuales. Se conservan los fijos. Verifica ~ y repite si faltan datos. /alc status muestra la actividad."),"",
   heading(tr("3. Keep gear between searches","3. Conserva objetos")),
@@ -721,7 +728,7 @@ selectTab(1)
 -- The first visible panel offers an opt-in once per character, including upgrades.
 local offer=CreateFrame("Frame",nil,F)
 offer:Hide()
-offer:SetSize(418,154)
+offer:SetSize(418,204)
 offer:SetPoint("CENTER",F,"CENTER",0,0)
 offer:SetFrameLevel(F:GetFrameLevel()+80)
 offer:EnableMouse(true)
@@ -730,14 +737,18 @@ local inner=CreateFrame("Frame",nil,offer)
 inner:SetPoint("TOPLEFT",2,-2)
 inner:SetPoint("BOTTOMRIGHT",-2,2)
 fill(inner,"BACKGROUND",.09,.07,.055,1)
-text(inner,"GameFontNormalLarge",16,14,380):SetText(tr("Show stat details?","¿Mostrar el desglose?"))
-local explanation=text(inner,"GameFontHighlight",16,43,380)
+text(inner,"GameFontNormalLarge",16,10,380):SetText(tr("Auction House · Tap Alt","Subastas · Pulsa Alt"))
+local quick=text(inner,"GameFontHighlight",16,33,380)
+quick:SetWordWrap(true)
+quick:SetText(altTip)
+text(inner,"GameFontNormal",16,87,380):SetText(tr("Show stat details?","¿Mostrar el desglose?"))
+local explanation=text(inner,"GameFontHighlight",16,107,380)
 explanation:SetWordWrap(true)
 explanation:SetText(tr("Show item stats in Compare and points per stat on hover. Scores stay visible either way. Change this anytime in Guide.","Muestra atributos en Comparar y puntos por atributo al pasar el cursor. Los puntos totales siguen visibles. Puedes cambiarlo en Guía."))
-local decline=button(inner,tr("Keep off","Dejar desactivado"),15,112,186,function() A.setDetails(db,false) end)
+local decline=button(inner,tr("Keep off","Dejar desactivado"),15,164,186,function() A.setDetails(db,false) end)
 decline.caption:SetTextColor(1,.96,.74)
 fill(decline,"ARTWORK",1,.82,.42,.12)
-button(inner,tr("Turn on","Activar"),211,112,186,function() A.setDetails(db,true) end)
+button(inner,tr("Turn on","Activar"),211,164,186,function() A.setDetails(db,true) end)
 A.syncDetails=function()
  offer:Hide()
  if A.redraw then A.redraw() end
@@ -862,7 +873,7 @@ refresh=function()
  local weights=weightsUI.draw(db)
  if planner then planner.update() end
  toggle.caption:SetText(A.toggleText(db))
- notice:SetText(L("Hover gear and tap Alt, drop it here, or click + Add item to browse."))
+ notice:SetText(tr("Hover Auction House gear and tap Alt, drag gear here or use + Add item.","Apunta al equipo en Subastas y pulsa Alt, arrástralo o usa + Añadir."))
  local level=A.playerLevel()
  local hasHands=false
  combineSaved()

@@ -1,4 +1,4 @@
-Use /alc status to check version 0.21.0. Open the standard Auction House.
+Use /alc status to check version 0.21.1. Open the standard Auction House.
 Browse equipment. Check Score against the tooltip and click twice to test both directions.
 Scroll and confirm item names, prices and tooltips still correspond. Inspect the exact variant.
 Change category during sorting. Check that old scores disappear. Close and reopen Browse.
@@ -96,3 +96,5 @@ pairs. A wand mixed with staves must suppress the overall winner.
 0.20.1 | Search twice with changed prices, close and reopen the auction house, verify both hands and dual-wield pairs. Reset all three filters and check budget and pins stay intact.
 
 0.21.0 | Check enUS, esES and esMX at 1366x768 and 1920x1080, normal and reduced scale, native Browse and DaylightUI Buy. Add both hands in either order. With a 30.80 baseline, 32.00 pair at 2g and 36.40 staff at 5g, cap 3g, expect staff to lead Compare and pair in Shop with 1g left. Verify both remove buttons, long prices, guide text, database columns and no change to host sorting. Open /alc report, copy each URL and draft without posting. Verify no diagnostics until enabled, Clear draft resets them and reload removes text.
+
+0.21.1 | Check the seal across all tabs and budget. Verify Reports opens without commands. On a fresh character, read the Alt instructions, leave details off and add an exact listing from Compare. Check 3.4498 and 3,4498, blank, zero, Cancel, Apply and page 2. From off-hands search for the main hand, then the other item. Verify DaylightUI switches categories and native Browse waits for Enter. Check neither hover nor Find triggers an auction search. No purchase required.

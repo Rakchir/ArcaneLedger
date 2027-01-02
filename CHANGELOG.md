@@ -1,3 +1,7 @@
+# 0.21.1 beta
+
+Tap Alt with Compare open to add auction gear. The Guide and first-use prompt now lead with this shortcut. Reports opens directly from the header. Keep the book seal visible across content panels. Show budget first with live coin conversions. Use AH on either item to search DaylightUI Buy or fill native Browse. Check variant and buyout before purchase.
+
 # 0.21.0 beta
 
 Apply the Arcane Scholar palette, align base weights and show over-budget upgrades and the remaining balance in Shop. Add a local report form under Database and /alc report with optional diagnostics and manual GitHub submission. Scoring and auction integrations are unchanged.

@@ -120,6 +120,45 @@ drain()
 local rows,best=A.shopping(db,false)
 assert(best and best.b and best.total==32 and best.gain==1.2 and best.cost==20000)
 assert(A.extraCount()==2)
+-- Shop action buttons use the visible row and never start a search on redraw.
+local pair
+for _,w in ipairs(frames) do
+ if rawget(w,"entry") and w.entry.b then pair=w break end
+end
+assert(pair and pair.second.shown)
+local calls={}
+local bp={COLS={},state={},SortRows=noop,Build=noop,page={box={},table={},IsVisible=function() return true end}}
+bp.Submit=function(name,anywhere) assert(anywhere) calls[#calls+1]=name return true end
+DaylightUI={GetModule=function() return {ns={BuyPage=bp,Items={},AH={IsOpen=function() return true end}}} end}
+loadfileA("Daylight")
+assert(#calls==0)
+pair.first.scripts.OnClick()
+pair.second.scripts.OnClick()
+assert(#calls==2 and calls[1]==sword and calls[2]==rod)
+bp.state.running=true
+assert(A.lookupAuction("x")=="busy" and #calls==2)
+bp.page=nil
+assert(A.lookupAuction("x")=="unavailable")
+local box=widget()
+box.IsVisible=function() return true end
+AuctionHouseFrame={SearchBar={SearchBox=box}}
+assert(A.lookupAuction("Exact name")=="filled" and box.value=="Exact name")
+AuctionHouseFrame=nil
+DaylightUI=nil
+A.searchDaylight=nil
+click("Prices / Budget","Precios / Tope")
+local field
+for _,w in ipairs(frames) do if rawget(w,"preview") and w.link==rod then field=w end end
+assert(field)
+field:SetText("3,4498")
+field.scripts.OnTextChanged(field)
+assert(field.preview.value=="3g 44s 98c")
+field:SetText("0")
+field.scripts.OnTextChanged(field)
+assert(field.preview.value==(es and "Propio" or "Owned"))
+click("Cancel","Cancelar")
+assert(select(2,A.shopping(db,false)).cost==20000)
+
 click("Upgrades only","Solo mejoras")
 click("All slots","Todas las ranuras")
 assert(button("> Weapons","> Armas"))
@@ -176,3 +215,7 @@ assert(output.owner.shown and #frames==count)
 A.open("shop")
 assert(not output.owner.shown)
 print("Report privacy, templates and frame reuse passed",GetLocale())
+
+click("Reports","Informes")
+assert(output.owner.shown)
+print("AH lookup, price conversion and Reports passed", GetLocale())

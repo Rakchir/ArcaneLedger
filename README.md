@@ -1,6 +1,15 @@
 # Arcane Ledger
 
-Gear comparison and Auction House upgrades for WoW Forever. Version 0.21.0 beta, interface 16001.
+Gear comparison and Auction House upgrades for WoW Forever. Version 0.21.1 beta, interface 16001.
+
+
+Open Compare with /alc. Hover the exact Auction House listing until the tooltip appears, then tap Alt to add it without buying. Expand groups first.
+
+Shop > AH beside each item searches DaylightUI Buy across categories. In native Browse press Enter after the name appears. Review filters, suffix and buyout. No bids or purchases. Each hand has a separate button.
+
+Prices / Budget shows the total cap first. Leave it blank for no limit or enter 0 for owned gear only. For each item, blank means unknown and 0 means owned. Check the coin preview before Apply. Cancel discards edits.
+
+Use Reports in the header to prepare feedback. Submission is manual.
 
 [Research paper, calculations and data](https://github.com/Rakchir/ArcaneLedger-DataBase)
 
@@ -12,7 +21,7 @@ This beta compares supported main-hand and off-hand arrangements, including two-
 
 
 ## Upgrade discovery
-Leave an equipment search open in DaylightUI Buy or standard Browse. Open `/alc shop` with no extras to check loaded results. Choose Best gain or Up/Gold and click Find upgrades to refresh. No searches, bids or purchases are sent. The shortlist keeps up to eight extras alongside four comparison rows. Enable /alc details on and hover Compare or Shop entries for amount × active weight and points.
+Leave an equipment search open in DaylightUI Buy or standard Browse. Open `/alc shop` with no extras to check loaded results. Choose Best gain or Up/Gold and click Find upgrades to refresh. Find never sends searches, bids or purchases. The shortlist keeps up to eight extras alongside four comparison rows. Enable /alc details on and hover Compare or Shop entries for amount × active weight and points.
 
 Bind `/alc pin` to a key to toggle the hovered item. Pins survive Find. Earlier automatic suggestions and their prices are replaced. Pin both items for a combination that would not improve individually. `/alc unpin` clears extras. Reload ends the session. Prices / Budget has a second page for items 9–16. The budget covers this shortlist, not the entire auction house. Verify group estimates, unique restrictions and variants. See Guide → Find.
 
